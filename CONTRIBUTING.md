@@ -24,7 +24,7 @@ Mantener este repositorio como fuente unica de verdad para sincronizar skills y 
 ## Flujo de trabajo
 
 1. Crea una rama desde `main`.
-2. Realiza cambios acotados.
+2. Realiza cambios acotados. Activa una vez los hooks locales: `git config core.hooksPath .githooks` (el `pre-push` valida el nombre de rama y ejecuta el lint; los hooks globales se siguen ejecutando).
 3. Ejecuta validaciones locales:
 
 ```bash

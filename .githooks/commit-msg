@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# A repository core.hooksPath replaces the global one, so keep running the global hook.
+global="$(git config --global --type=path core.hooksPath || true)"
+if [[ -n "$global" && -x "$global/commit-msg" ]]; then
+  exec "$global/commit-msg" "$@"
+fi
