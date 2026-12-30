@@ -38,6 +38,8 @@ Pre-PR local validation (in order):
 ./scripts/check.sh           # drift detection between sources and targets
 ```
 
+Local hooks (enable once per clone): `git config core.hooksPath .githooks`. `pre-push` runs the branch-name check (`scripts/validate-branch.sh`, also used by CI) and `lint.sh`; every hook still calls the global one.
+
 Sync operations:
 ```bash
 pnpm skills-hub install          # copy skills to all detected apps

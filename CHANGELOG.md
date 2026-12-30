@@ -9,6 +9,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Hooks locales en `.githooks/` (se activan con `git config core.hooksPath .githooks`): el `pre-push` ejecuta la validación de rama y el lint. Las reglas de rama viven en `scripts/validate-branch.sh`, que también usa la CI.
 - `archscope`, `mcp-builder`, `openai-docs` y `skills-catalog-maintainer` (common): skills que solo existían en una máquina local.
 - `sync.sh` ya no poda la carpeta `synced/`, gestionada por la propia app.
 - Los archivos de comportamiento (`CLAUDE.md`, `copilot-instructions.md`) solo se instalan si no existen; para actualizar uno, bórralo o cópialo a mano desde `behavior/`.
