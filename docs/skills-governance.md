@@ -4,7 +4,7 @@
 
 ## Layout
 
-- Casa/intranet skills go in `projects/casa/skills/common/<skill>/SKILL.md`.
+- Casa/intranet skills go in the private `skills-casa` repository, `projects/casa/skills/common/<skill>/SKILL.md`, mounted here at `external/skills-casa`.
 - Portable workflow skills go in `projects/workflow/skills/common/<skill>/SKILL.md`.
 - Copilot/OpenCode-specific skills go in the selected project's `skills/copilot-only/<skill>/SKILL.md`.
 - Claude-specific skills go in the selected project's `skills/claude-only/<skill>/SKILL.md`.
@@ -19,11 +19,11 @@ The baseline governance layer is:
 - `core-repository-safety-rules` — local-only repository safety.
 - `quality-skill-quality-gate` — PASS/WARN/FAIL validation checklist.
 
-Existing `projects/casa/skills/common/skills-catalog-maintainer` remains the catalog maintenance reference for naming, modularity, exposure rules, and legacy cleanup. The new governance skills complement it by adding token-efficiency and bounded-output requirements.
+`skills-catalog-maintainer` remains the catalog maintenance reference for naming, modularity, exposure rules, and legacy cleanup. The new governance skills complement it by adding token-efficiency and bounded-output requirements.
 
 ## Creating a New Token-Efficient Skill
 
-1. Choose `projects/casa` for `.casa` infrastructure; otherwise use `projects/workflow`.
+1. Choose the `skills-casa` repository for `.casa` infrastructure; otherwise use `projects/workflow`.
 2. Default to the selected project's `skills/common`.
 3. Use a flat prefixed folder name when helpful.
 4. Match folder name and frontmatter `name` exactly.

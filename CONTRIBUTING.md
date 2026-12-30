@@ -17,7 +17,7 @@ Mantener este repositorio como fuente unica de verdad para sincronizar skills y 
 - En skills JS/TS nuevas, preferir `pnpm` y documentar `minimumReleaseAge` cuando la skill cubra setup/bootstrap.
 - Si se cambia la logica de instalacion, mantener alineados `bin/skills-hub.js` y `scripts/sync.sh`.
 - Las skills se instalan por copia (rsync), nunca por symlink; ni el clon ni los destinos pueden vivir en un NAS.
-- Una skill del intranet va a `projects/casa/skills/common`; una skill portable va a `projects/workflow/skills/common`.
+- Una skill del intranet va al repo privado `skills-casa` (`projects/casa/skills/common`); una skill portable va a `projects/workflow/skills/common`.
 - Tratar `projects/` como fuente canonica y las rutas de apps como destinos de exposicion (copias).
 - Evitar colisiones de nombre entre skills expuestas a una misma app.
 
@@ -52,12 +52,12 @@ Ver:
 
 ## Convenciones de cambios
 
-- `projects/casa/`: skills específicas del intranet `.casa`.
+- `external/skills-casa/projects/casa`: skills del intranet `.casa`, en el repo privado `skills-casa` (opcional).
 - `projects/workflow/`: skills portables de desarrollo y operación.
 - Dentro de cada proyecto: `skills/common`, `skills/copilot-only` y `skills/claude-only`.
 - `prompts/`: prompts e instrucciones para VS Code.
 - `sdd-propose` es la skill canónica para propuestas SDD; `sdd-proposal` queda solo como alias legacy de compatibilidad.
-- `projects/casa/skills/common/skills-catalog-maintainer` es la referencia para auditar y refactorizar el propio catálogo.
+- `skills-catalog-maintainer` es la referencia para auditar y refactorizar el propio catálogo.
 
 ## Checklist rapido antes de PR
 

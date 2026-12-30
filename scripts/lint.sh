@@ -28,6 +28,9 @@ skills_hub_validate_json "$APPS_FILE"
 skills_hub_validate_json "$PROJECTS_FILE"
 node "$ROOT_DIR/scripts/lib/catalog.mjs" check
 
+skills_hub_info "Lint: ejecutando tests..."
+node --test "$ROOT_DIR"/tests/*.test.mjs
+
 if command -v shellcheck >/dev/null 2>&1; then
   skills_hub_info "Lint: ejecutando shellcheck..."
   while IFS= read -r -d '' file; do

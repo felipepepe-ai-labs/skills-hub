@@ -22,7 +22,7 @@ Mantener todas las skills versionadas en un solo repositorio y **distribuirlas a
 
 ## Estructura
 
-- `projects/casa`: proyecto con las skills específicas del intranet `.casa`.
+- `external/skills-casa/projects/casa`: skills del intranet `.casa`. Viven en el repo privado `skills-casa` y son opcionales (ver más abajo).
 - `projects/workflow`: proyecto con las skills portables de desarrollo y operación.
 - Cada proyecto mantiene `skills/common`, `skills/copilot-only` y `skills/claude-only`.
 - `prompts`: prompts globales e instrucciones (contenido copiable legacy).
@@ -72,6 +72,18 @@ pnpm skills-hub install
 ```
 
 `sync.sh` detecta qué apps existen (`~/.copilot`, `~/.claude`, `~/.agents`, OpenCode) y copia a cada una las fuentes que declara `config/apps.json`. Las apps no detectadas se omiten (usa `--include-missing` para forzar).
+
+## Skills privadas del intranet (opcional)
+
+Las skills `.casa` no viven en este repo público. Para instalarlas, coloca el repo privado dentro de `external/` (carpeta ignorada por git), clonándolo o enlazando un clon local:
+
+```bash
+git clone https://github.com/felipepepe-ai-labs/skills-casa.git external/skills-casa
+# o bien, con un clon ya existente:
+ln -s ~/sources/skills-casa external/skills-casa
+```
+
+Sin él, `sync` instala el resto y **no poda** ninguna skill de las apps que lo declaran, para no borrar las ya instaladas.
 
 ## CLI de instalación
 
@@ -192,7 +204,7 @@ Lee `CONTRIBUTING.md` y valida cambios locales antes de abrir PR:
 
 Este repo es la **fuente canónica** de authoring:
 
-- `projects/casa/` y `projects/workflow/` contienen las skills reales
+- `projects/workflow/` y, si está presente, `external/skills-casa/projects/casa` contienen las skills reales
 - `config/projects.json` define los límites y fuentes de cada proyecto
 - `config/apps.json` define qué proyectos y variantes expone cada app
 - `config/sync-map.sh` mantiene solo contenido legacy copiable
@@ -208,7 +220,7 @@ Reglas:
 
 ## Criterio de clasificación
 
-- Una skill del intranet va a `projects/casa/skills/common`; una skill portable va a `projects/workflow/skills/common`.
+- Una skill del intranet va al repo privado `skills-casa` (`projects/casa/skills/common`); una skill portable va a `projects/workflow/skills/common`.
 - Solo va a la variante `copilot-only` o `claude-only` del proyecto correspondiente si **depende** de esa plataforma concreta.
 - No mezclar configuración de máquina dentro de `projects/*/skills/`; eso queda en el tooling o fuera del repo.
 

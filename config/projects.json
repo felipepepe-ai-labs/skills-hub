@@ -1,6 +1,18 @@
 {
   "projects": [
     {
+      "id": "casa",
+      "description": "Skills del intranet .casa (repositorio privado aparte, opcional).",
+      "root": "external/skills-casa/projects/casa",
+      "external": true,
+      "repo": "https://github.com/felipepepe-ai-labs/skills-casa",
+      "skillSources": {
+        "common": "external/skills-casa/projects/casa/skills/common",
+        "claude-only": "external/skills-casa/projects/casa/skills/claude-only",
+        "copilot-only": "external/skills-casa/projects/casa/skills/copilot-only"
+      }
+    },
+    {
       "id": "workflow",
       "description": "Skills portables para desarrollo, agentes, SDD, análisis, seguridad y documentación.",
       "root": "projects/workflow",
