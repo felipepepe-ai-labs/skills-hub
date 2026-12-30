@@ -195,8 +195,8 @@ Lee `CONTRIBUTING.md` y valida cambios locales antes de abrir PR:
 
 ## Calidad automatizada
 
-- CI ejecuta `./scripts/lint.sh` en cada push y pull request.
-- El objetivo de CI es validar scripts y convenciones del repo sin depender de destinos locales.
+- El hook local `pre-push` ejecuta `./scripts/lint.sh` antes de cada push (actívalo con `git config core.hooksPath .githooks`); GitHub no ejecuta el lint.
+- El lint valida scripts y convenciones del repo sin depender de destinos locales.
 - `./scripts/validate-skills.sh` valida reglas semánticas básicas: límite de 300 líneas por `SKILL.md`, naming no obsoleto y referencias legacy controladas.
 - `./scripts/doctor-skills.sh` audita el catálogo canónico: alineación carpeta/frontmatter, fuentes expuestas por app y colisiones de nombre por plataforma.
 

@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Eliminado
+
+- El workflow `Quality` (lint) de GitHub Actions y su check obligatorio; el lint se ejecuta en local con el hook `pre-push`.
+
 ### Añadido
 
 - Hooks locales en `.githooks/` (se activan con `git config core.hooksPath .githooks`): el `pre-push` ejecuta la validación de rama y el lint. Las reglas de rama viven en `scripts/validate-branch.sh`, que también usa la CI.
