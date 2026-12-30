@@ -7,6 +7,14 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [5.3.0] - 2026-12-31
+
+### Añadido
+
+- `sync` avisa al terminar de las skills instaladas que no están en ningún repo.
+- `skills-hub publish` sube una de ellas al hub o a `skills-casa` mediante un PR, también desde otra máquina (`--from`).
+- `skills-hub ignore` silencia las que no se quieren subir.
+
 ## [5.2.1] - 2026-12-30
 
 ### Corregido
@@ -272,7 +280,8 @@ changelog en su momento; ver
 
 - `README.md` ahora incluye flujo profesional recomendado y seccion de calidad automatizada.
 
-[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.2.1...HEAD
+[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.3.0...HEAD
+[5.3.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.2.1...v5.3.0
 [5.2.1]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.2.0...v5.2.1
 [5.2.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.1...v5.2.0
 [5.1.1]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.0...v5.1.1
