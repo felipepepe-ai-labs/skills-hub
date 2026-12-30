@@ -17,6 +17,8 @@ Single source of truth (a GitHub repo) for managing AI assistant skills and dist
 - `config/apps.json` - manifest defining target apps, their detect paths, install paths, project variants, and agent sources
 - `config/sync-map.sh` - legacy copy sync pairs in format `<rel_path>::<abs_path>` for copyable content (e.g., VS Code prompts)
 - `scripts/sync.sh` - copy-based installer (rsync) that copies skills from sources to each detected app's installPath and prunes only the skills it installed itself (recorded in `.skills-hub-manifest` in each target) once no source has them (never pruning `_*`/`.*` or `synced/` dirs; `_shared` is the only underscore folder it copies); enforces the local-only invariant via `skills_hub_assert_local`
+- `scripts/publish-skill.sh` - uploads an installed skill (locally or `--from` over ssh) to the public hub or private `skills-casa` through a PR to `develop`, from a temporary worktree; never merges, and blocks private data on the public target unless `--allow-private`
+- `scripts/ignore-skill.sh` - silences new skills that `sync` reports (per-machine list in `~/.config/skills-hub/ignored-skills`)
 - `scripts/install-behavior.sh` - copies the `behavior/` files (strategy `copy`) only when the target does not exist; existing user files are never overwritten
 - `scripts/install-opencode-config.mjs` - installs OpenCode managed config (json-merge + markdown managed block); the only piece that needs Node merge logic
 - `scripts/lib/common.sh` - shared bash helpers, including `skills_hub_assert_local` (NAS guard)
@@ -51,6 +53,8 @@ pnpm skills-hub doctor-skills
 pnpm skills-hub lint
 pnpm skills-hub check
 pnpm skills-hub sync [--dry-run]
+pnpm skills-hub publish <skill> --to=hub|casa [--dry-run]
+pnpm skills-hub ignore <skill>...
 ```
 
 Direct script invocation:

@@ -91,6 +91,16 @@ export function validateCatalog(rootDir = ROOT_DIR) {
   }
 }
 
+// Every skill source of every project and app, whatever the variant.
+export function allSkillSources(rootDir = ROOT_DIR) {
+  const { apps, projects } = loadCatalog(rootDir);
+  const sources = [
+    ...projects.flatMap((project) => Object.values(project.skillSources || {})),
+    ...apps.flatMap((app) => app.sources || []),
+  ];
+  return [...new Set(sources)].filter((source) => fs.existsSync(path.join(rootDir, source)));
+}
+
 function printMissingSources(rootDir) {
   const { apps, projectsById } = loadCatalog(rootDir);
   for (const app of apps) {
@@ -133,6 +143,8 @@ if (path.resolve(process.argv[1] || "") === fileURLToPath(import.meta.url)) {
       console.log("Catalog projects OK.");
     } else if (command === "app-sources") {
       printAppSources(ROOT_DIR, "skills");
+    } else if (command === "all-skill-sources") {
+      for (const source of allSkillSources(ROOT_DIR)) console.log(source);
     } else if (command === "missing-sources") {
       printMissingSources(ROOT_DIR);
     } else if (command === "external-roots") {

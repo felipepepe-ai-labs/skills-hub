@@ -24,6 +24,8 @@ Uso:
   skills-hub registry check [--json]
   skills-hub lint
   skills-hub check
+  skills-hub publish <skill> --to=hub|casa [--from=<usuario@host>] [--dry-run] [--allow-private]
+  skills-hub ignore <skill>... | --all
 
 Notas:
   - install y sync son equivalentes: copian las skills del repo a cada app local.
@@ -84,6 +86,12 @@ async function main() {
       return;
     case "check":
       await runRepoScript("check.sh", rest);
+      return;
+    case "publish":
+      await runRepoScript("publish-skill.sh", rest);
+      return;
+    case "ignore":
+      await runRepoScript("ignore-skill.sh", rest);
       return;
     default:
       throw new Error(`Comando no soportado: ${command}`);

@@ -81,6 +81,9 @@ $VERBOSE && rsync_file+=( -v )
 
 skills_hub_info "Copiando skills a las apps detectadas...$([[ "$DRY_RUN" == true ]] && echo ' [dry-run]')"
 
+# Destinos procesados, para avisar al final de las skills nuevas.
+skill_dirs=()
+
 # Resuelve de apps.json + projects.json: id<TAB>installPath<TAB>detectPaths(,)<TAB>sources(,)
 # Solo apps con al menos una source de skills.
 while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
@@ -111,6 +114,7 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
   $DRY_RUN || mkdir -p "$install_path"
 
   skills_hub_info "  $app_id -> $install_path"
+  skill_dirs+=( "$install_path" )
 
   declare -A expected_skills=()
   # Registro de lo que instalo sync en este destino: solo eso se puede podar.
@@ -261,3 +265,18 @@ $DRY_RUN && behavior_args+=( --dry-run )
 bash "$SCRIPT_DIR/install-behavior.sh" "${behavior_args[@]}"
 
 skills_hub_info "Sincronizacion finalizada."
+
+# Solo avisa: subir una skill es siempre una decisión explícita (publish).
+new_skills=()
+if [[ "${#skill_dirs[@]}" -gt 0 ]]; then
+  mapfile -t new_skills < <(skills_hub_new_skills "$ROOT_DIR" "${skill_dirs[@]}")
+fi
+if [[ "${#new_skills[@]}" -gt 0 ]]; then
+  skills_hub_info "Skills nuevas fuera del catálogo (${#new_skills[@]}):"
+  for entry in "${new_skills[@]}"; do
+    IFS=$'\t' read -r name path <<< "$entry"
+    printf '  %-28s %s  autor: %s\n' "$name" "${path/#"$HOME"/\~}" "$(skills_hub_skill_author "$path/SKILL.md")"
+  done
+  echo "  Subir:    skills-hub publish <skill> --to=hub|casa"
+  echo "  Ignorar:  skills-hub ignore <skill>..."
+fi
