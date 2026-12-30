@@ -113,6 +113,14 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
   skills_hub_info "  $app_id -> $install_path"
 
   declare -A expected_skills=()
+  # Registro de lo que instalo sync en este destino: solo eso se puede podar.
+  manifest="$install_path/.skills-hub-manifest"
+  declare -A recorded_skills=()
+  if [[ -f "$manifest" ]]; then
+    while IFS= read -r name; do
+      [[ -n "$name" ]] && recorded_skills["$name"]=1
+    done < "$manifest"
+  fi
   IFS=',' read -r -a source_list <<< "$sources_csv"
   for source_dir in "${source_list[@]}"; do
     [[ -n "$source_dir" ]] || continue
@@ -128,7 +136,8 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
     done < <(find "$abs_source" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
   done
 
-  # Poda de huerfanas: skills del destino que ya no existen en ninguna fuente.
+  # Poda de huerfanas: skills que instalo sync y ya no existen en ninguna fuente.
+  # Lo que no esta en el registro lo puso otro y no se toca.
   # Nunca se podan directorios privados/compartidos (_*, .*),
   # y synced/, que la propia app gestiona y no forma parte del catalogo.
   if [[ -n "${missing_sources[$app_id]:-}" ]]; then
@@ -138,6 +147,7 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
       installed_name="$(basename "$installed_dir")"
       [[ "$installed_name" == _* || "$installed_name" == .* || "$installed_name" == synced ]] && continue
       [[ -n "${expected_skills[$installed_name]:-}" ]] && continue
+      [[ -n "${recorded_skills[$installed_name]:-}" ]] || continue
       if [[ "$DRY_RUN" == true ]]; then
         echo "PLAN: rm -rf $installed_dir (huerfana)"
       else
@@ -146,7 +156,20 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
       fi
     done < <(find "$install_path" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
   fi
-  unset expected_skills
+  if [[ "$DRY_RUN" == false ]]; then
+    # Sin poda (faltan fuentes) se conservan las entradas anteriores.
+    if [[ -n "${missing_sources[$app_id]:-}" ]]; then
+      for name in "${!recorded_skills[@]}"; do
+        [[ -d "$install_path/$name" ]] && expected_skills["$name"]=1
+      done
+    fi
+    manifest_tmp="$(mktemp "$manifest.XXXXXX")"
+    for name in "${!expected_skills[@]}"; do
+      [[ "$name" == _* ]] || printf '%s\n' "$name"
+    done | sort > "$manifest_tmp"
+    mv "$manifest_tmp" "$manifest"
+  fi
+  unset expected_skills recorded_skills
 done < <(node "$ROOT_DIR/scripts/lib/catalog.mjs" app-sources)
 
 skills_hub_info "Copiando agentes a las apps detectadas...$([[ "$DRY_RUN" == true ]] && echo ' [dry-run]')"

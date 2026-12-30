@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- `sync.sh` solo borra las skills que él mismo instaló (registradas en `.skills-hub-manifest`); las instaladas o creadas por otros ya no se podan.
+
 ## [5.1.1] - 2026-12-30
 
 ### Corregido
