@@ -1,6 +1,6 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -158,5 +158,50 @@ describe("sync.sh with behavior files", () => {
     runSync(makeHub({ withExternal: true }), home);
 
     assert.equal(fs.readFileSync(behaviorFile(home), "utf8"), "hub version\n");
+  });
+});
+
+describe("shared folder used by skills", () => {
+  const shared = (root) => path.join(root, "projects/workflow/skills/common/_shared/phase.md");
+  const installed = (home, file) => path.join(home, ".agents/skills", file);
+
+  function makeHubWithShared() {
+    const root = makeHub({ withExternal: true });
+    write(shared(root), "hub phase\n");
+    return root;
+  }
+
+  it("installs _shared and replaces a stale copy", () => {
+    const home = makeHome([]);
+    write(installed(home, "_shared/phase.md"), "stale phase\n");
+
+    runSync(makeHubWithShared(), home);
+
+    assert.equal(fs.readFileSync(installed(home, "_shared/phase.md"), "utf8"), "hub phase\n");
+  });
+
+  it("neither copies nor prunes other underscore folders", () => {
+    const home = makeHome(["_local"]);
+    const root = makeHubWithShared();
+    write(path.join(root, "projects/workflow/skills/common/_draft/note.md"), "draft\n");
+
+    runSync(root, home);
+
+    assert.deepEqual(installedSkills(home), ["_local", "_shared", "intranet", "portable"]);
+  });
+
+  it("makes check.sh report a _shared that differs", () => {
+    const home = makeHome([]);
+    const root = makeHubWithShared();
+    runSync(root, home);
+    write(installed(home, "_shared/phase.md"), "edited by hand, longer than the hub\n");
+
+    const result = spawnSync("bash", [path.join(root, "scripts/check.sh")], {
+      env: { ...process.env, HOME: home },
+      encoding: "utf8",
+    });
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stdout, /DRIFT: agents\/_shared/);
   });
 });
