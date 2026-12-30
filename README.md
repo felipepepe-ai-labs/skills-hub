@@ -85,6 +85,8 @@ ln -s ~/sources/skills-casa external/skills-casa
 
 Sin él, `sync` instala el resto y **no poda** ninguna skill de las apps que lo declaran, para no borrar las ya instaladas.
 
+`sync` solo borra lo que él mismo instaló: lo apunta en `.skills-hub-manifest` dentro de cada carpeta de skills. Las skills que instales o crees por tu cuenta no se tocan.
+
 ## CLI de instalación
 
 La CLI oficial del repo es `skills-hub`.
