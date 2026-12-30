@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Architecture map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f1218;--panel:#161b24;--line:#2a3140;--tx:#e6e9ef;--mute:#8b94a7;--hi:#ffd166;--bad:#ef4444;
+--ui:#3b82f6;--api:#a78bfa;--mod:#14b8a6;--store:#f59e0b;--ext:#94a3b8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,sans-serif}
+#app{display:grid;grid-template-columns:1fr 360px;height:100%}
+#stage{position:relative;overflow:hidden;cursor:grab;touch-action:none}
+#stage.drag{cursor:grabbing}
+svg{width:100%;height:100%;display:block}
+#bar{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);z-index:2}
+button{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.on{border-color:var(--hi);color:var(--hi)}
+button.bad.on{border-color:var(--bad);color:var(--bad)}
+#side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:16px}
+#side h2{margin:0 0 4px;font-size:15px}
+#side h3{margin:16px 0 6px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+#side p{margin:6px 0}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--mute)}
+code{font:12px ui-monospace,monospace;color:var(--hi)}
+ol.steps{padding-left:20px;margin:6px 0}
+ol.steps li{margin:6px 0}
+.iss{border-left:3px solid var(--bad);padding:2px 0 2px 8px;margin:8px 0}
+.iss b{color:var(--bad)}
+.hint{color:var(--mute);font-size:12px}
+.col text{fill:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.node rect{stroke-width:1.5;rx:8;fill:var(--panel)}
+.node text{fill:var(--tx);pointer-events:none}
+.node .t{font-size:13px;font-weight:600}
+.node .s{font-size:11px;fill:var(--mute)}
+.node{cursor:pointer}
+.node.dim{opacity:.18}
+.node.sel rect{stroke:var(--hi)!important;stroke-width:3}
+.edge{fill:none;stroke:var(--line);stroke-width:1.3}
+.edge.act{stroke:var(--hi);stroke-width:2.4}
+.edges.dim .edge:not(.act){opacity:.25}
+.num circle{fill:var(--hi)}
+.num text{fill:#111;font-size:11px;font-weight:700;text-anchor:middle}
+.badge circle{fill:var(--bad)}
+.badge text{fill:#fff;font-size:11px;font-weight:700;text-anchor:middle}
+.k-ui rect{stroke:var(--ui)}.k-api rect{stroke:var(--api)}.k-mod rect{stroke:var(--mod)}
+.k-store rect{stroke:var(--store)}.k-ext rect{stroke:var(--ext)}
+.iss.sev-medium{border-left-color:#f59e0b}.iss.sev-medium b{color:#f59e0b}
+.iss.sev-low{border-left-color:var(--mute)}.iss.sev-low b{color:var(--tx)}
+.badge.sev-medium circle{fill:#f59e0b}.badge.sev-low circle{fill:#6b7280}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="bar"></div>
+    <svg id="svg">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5468"/></marker>
+        <marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd166"/></marker>
+      </defs>
+      <g id="vp"><g class="col" id="cols"></g><g id="edges" class="edges"></g><g id="nodes"></g><g id="nums"></g><g id="badges"></g></g>
+    </svg>
+  </div>
+  <aside id="side"></aside>
+</div>
+<script type="application/json" id="canvas-data">__CANVAS_DATA__</script>
+<script>
+"use strict";
+var DATA = JSON.parse(document.getElementById("canvas-data").textContent);
+var W = 220, H = 64;
+var COLS = DATA.cols.map(function (c, i) { return {x: 40 + i * 320, t: c.t}; });
+function evStr(e) { return e.file + (e.line ? ":" + e.line : "") + (e.symbol ? " (" + e.symbol + ")" : ""); }
+var NODES = DATA.nodes.map(function (n) {
+  return {id: n.id, x: COLS[n.col].x, y: n.y, w: W, h: n.h || H, kind: n.kind, t: n.t, s: n.s, d: n.d, f: (n.evidence || []).map(evStr)};
+});
+var BYID = {}; NODES.forEach(function (n) { BYID[n.id] = n; });
+var FLOWS = DATA.flows.map(function (f) {
+  return {id: f.id, name: f.name, note: f.note, extra: f.extra || [], steps: f.steps.map(function (s) {
+    return {a: s.a, b: s.b, l: s.l, t: s.t, f: (s.evidence || []).map(evStr)};
+  })};
+});
+var ISSUES = DATA.issues.map(function (i) { return {id: i.id, t: i.t, d: i.d, n: i.nodes, sev: i.severity || "medium", src: i.source || "code"}; });
+var UNRES = DATA.unresolved || [];
+var LABELS = {
+  es: {title: "Mapa de arquitectura", overview: "Vista general", overviewNote: "Elige un flujo para ver sus pasos numerados. Click en un nodo para ver su detalle.",
+    code: "Código", close: "Cerrar detalle", steps: "Pasos", issues: "Inconsistencias", issuesFound: "Inconsistencias detectadas",
+    summary: "Resumen", unresolved: "Sin resolver", fit: "Ajustar", source: "Fuentes", commit: "Commit",
+    src: {code: "código", engram: "memoria (Engram)", docs: "documentación"}},
+  en: {title: "Architecture map", overview: "Overview", overviewNote: "Pick a flow to see its numbered steps. Click a node for details.",
+    code: "Code", close: "Close detail", steps: "Steps", issues: "Inconsistencies", issuesFound: "Inconsistencies found",
+    summary: "Summary", unresolved: "Unresolved", fit: "Fit", source: "Sources", commit: "Commit",
+    src: {code: "code", engram: "memory (Engram)", docs: "docs"}}
+};
+var L = LABELS[DATA.meta.lang] || LABELS.en;
+FLOWS.unshift({id: "overview", name: L.overview, note: L.overviewNote, extra: [], steps: []});
+document.title = L.title + " — " + DATA.meta.project;
+document.documentElement.lang = DATA.meta.lang || "en";
+/* ---------- render ---------- */
+var NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+function wrap(txt, max) {
+  var w = txt.split(" "), lines = [], cur = "";
+  w.forEach(function (x) { if ((cur + " " + x).trim().length > max) { lines.push(cur); cur = x; } else cur = (cur + " " + x).trim(); });
+  if (cur) lines.push(cur); return lines;
+}
+
+var state = {flow: "overview", issues: false, sel: null};
+var gCols = document.getElementById("cols"), gEdges = document.getElementById("edges"),
+    gNodes = document.getElementById("nodes"), gNums = document.getElementById("nums"),
+    gBadges = document.getElementById("badges"), vp = document.getElementById("vp"),
+    svg = document.getElementById("svg"), stage = document.getElementById("stage"),
+    side = document.getElementById("side");
+
+COLS.forEach(function (c) {
+  var t = el("text", {x: c.x, y: 36}, gCols); t.textContent = c.t;
+});
+
+var nodeEls = {};
+NODES.forEach(function (n) {
+  var g = el("g", {"class": "node k-" + n.kind, "data-id": n.id}, gNodes);
+  el("rect", {x: n.x, y: n.y, width: n.w, height: n.h}, g);
+  var t = el("text", {x: n.x + 12, y: n.y + 24, "class": "t"}, g);
+  t.textContent = n.t.length > 27 ? n.t.slice(0, 26) + "…" : n.t;
+  var s = el("text", {x: n.x + 12, y: n.y + 44, "class": "s"}, g);
+  s.textContent = n.s.length > 32 ? n.s.slice(0, 31) + "…" : n.s;
+  var ti = el("title", {}, g); ti.textContent = n.t + " — " + n.s;
+  nodeEls[n.id] = g;
+});
+
+function anchor(a, b) {
+  var A = BYID[a], B = BYID[b], p0, p3, c1, c2;
+  if (A.x === B.x) {
+    p0 = [A.x + A.w, A.y + A.h / 2]; p3 = [B.x + B.w, B.y + B.h / 2];
+    c1 = [p0[0] + 70, p0[1]]; c2 = [p3[0] + 70, p3[1]];
+  } else if (B.x > A.x) {
+    p0 = [A.x + A.w, A.y + A.h / 2]; p3 = [B.x, B.y + B.h / 2];
+    var d = Math.max(40, (p3[0] - p0[0]) / 2);
+    c1 = [p0[0] + d, p0[1]]; c2 = [p3[0] - d, p3[1]];
+  } else {
+    p0 = [A.x, A.y + A.h / 2]; p3 = [B.x + B.w, B.y + B.h / 2];
+    var d2 = Math.max(40, (p0[0] - p3[0]) / 2);
+    c1 = [p0[0] - d2, p0[1]]; c2 = [p3[0] + d2, p3[1]];
+  }
+  var mid = [(p0[0] + 3 * c1[0] + 3 * c2[0] + p3[0]) / 8, (p0[1] + 3 * c1[1] + 3 * c2[1] + p3[1]) / 8];
+  return {d: "M" + p0 + " C" + c1 + " " + c2 + " " + p3, mid: mid};
+}
+
+function flowNodes(f) {
+  var s = {};
+  f.steps.forEach(function (x) { s[x.a] = 1; s[x.b] = 1; });
+  f.extra.forEach(function (x) { s[x] = 1; });
+  return s;
+}
+
+function draw() {
+  var f = FLOWS.filter(function (x) { return x.id === state.flow; })[0];
+  var active = state.flow !== "overview";
+  var inFlow = flowNodes(f);
+
+  // base edges: union deduplicada de todos los flujos
+  gEdges.innerHTML = ""; gNums.innerHTML = ""; gBadges.innerHTML = "";
+  gEdges.setAttribute("class", "edges" + (active ? " dim" : ""));
+  var seen = {};
+  FLOWS.forEach(function (fl) {
+    fl.steps.forEach(function (s) {
+      var k = s.a + ">" + s.b;
+      if (seen[k]) return; seen[k] = 1;
+      el("path", {"class": "edge", d: anchor(s.a, s.b).d, "marker-end": "url(#ar)"}, gEdges);
+    });
+  });
+  // aristas del flujo activo + números
+  var cnt = {};
+  f.steps.forEach(function (s, i) {
+    var a = anchor(s.a, s.b), k = s.a + ">" + s.b;
+    cnt[k] = (cnt[k] || 0);
+    el("path", {"class": "edge act", d: a.d, "marker-end": "url(#arh)"}, gEdges);
+    var off = cnt[k]++ * 20;
+    var g = el("g", {"class": "num"}, gNums);
+    el("circle", {cx: a.mid[0], cy: a.mid[1] + off, r: 10}, g);
+    var t = el("text", {x: a.mid[0], y: a.mid[1] + off + 4}, g); t.textContent = i + 1;
+    var ti = el("title", {}, g); ti.textContent = s.l;
+  });
+
+  NODES.forEach(function (n) {
+    var c = "node k-" + n.kind;
+    if (active && !inFlow[n.id]) c += " dim";
+    if (state.sel === n.id) c += " sel";
+    nodeEls[n.id].setAttribute("class", c);
+  });
+
+  if (state.issues) {
+    var rank = {high: 3, medium: 2, low: 1};
+    NODES.forEach(function (n) {
+      var list = issuesFor(n.id), c = list.length;
+      if (!c) return;
+      var top = list.reduce(function (m, i) { return rank[i.sev] > rank[m] ? i.sev : m; }, "low");
+      var g = el("g", {"class": "badge sev-" + top}, gBadges);
+      el("circle", {cx: n.x + n.w - 6, cy: n.y + 6, r: 10}, g);
+      var t = el("text", {x: n.x + n.w - 6, y: n.y + 10}, g); t.textContent = c;
+    });
+  }
+  renderSide(f);
+  renderBar();
+}
+
+function issuesFor(id) { return ISSUES.filter(function (i) { return i.n.indexOf(id) >= 0; }); }
+function issHtml(list) {
+  return list.map(function (i) {
+    return '<div class="iss sev-' + i.sev + '"><b>E' + i.id + '</b> ' + esc(i.t) + ' <span class="tag">' + esc(L.src[i.src] || i.src) + '</span><br><span class="hint">' + esc(i.d) + '</span></div>';
+  }).join("");
+}
+function evHtml(list) { return list.map(function (x) { return '<div><code>' + esc(x) + '</code></div>'; }).join(""); }
+
+function renderSide(f) {
+  var h = "";
+  if (state.sel) {
+    var n = BYID[state.sel];
+    h += '<h2>' + esc(n.t) + '</h2><span class="tag">' + esc(n.s) + '</span><p>' + esc(n.d) + '</p>';
+    h += '<h3>' + L.code + '</h3>' + evHtml(n.f);
+    var is = issuesFor(n.id);
+    if (is.length) h += '<h3>' + L.issues + ' (' + is.length + ')</h3>' + issHtml(is);
+    h += '<p><button id="clr">' + L.close + '</button></p>';
+  } else {
+    h += '<h2>' + esc(f.name) + '</h2><p class="hint">' + esc(f.note) + '</p>';
+    if (f.steps.length) {
+      h += '<h3>' + L.steps + '</h3><ol class="steps">' + f.steps.map(function (s) {
+        return '<li><b>' + esc(BYID[s.a].t) + ' → ' + esc(BYID[s.b].t) + '</b> <span class="tag">' + esc(s.l) + '</span><br><span class="hint">' + esc(s.t) + '</span>' + evHtml(s.f) + '</li>';
+      }).join("") + '</ol>';
+    }
+    if (state.issues) h += '<h3>' + L.issuesFound + ' (' + ISSUES.length + ')</h3>' + issHtml(ISSUES);
+    if (state.flow === "overview" && !state.issues) {
+      h += '<h3>' + L.summary + '</h3><p>' + esc(DATA.meta.summary || "") + '</p>';
+      h += '<p class="hint">' + L.source + ': ' + esc((DATA.meta.sources || []).join(", ")) + ' · ' + L.commit + ': <code>' + esc(DATA.meta.commit || "?") + '</code> · ' + esc(DATA.meta.generated || "") + '</p>';
+      if (UNRES.length) {
+        h += '<h3>' + L.unresolved + ' (' + UNRES.length + ')</h3>' + UNRES.map(function (u) {
+          return '<div class="iss sev-low"><b>' + esc(u.what) + '</b><br><span class="hint">' + esc(u.reason) + '</span></div>';
+        }).join("");
+      }
+    }
+  }
+  side.innerHTML = h;
+  var b = document.getElementById("clr");
+  if (b) b.onclick = function () { state.sel = null; draw(); };
+}
+
+function renderBar() {
+  var bar = document.getElementById("bar");
+  bar.innerHTML = "";
+  FLOWS.forEach(function (f) {
+    var b = document.createElement("button");
+    b.textContent = f.name; b.className = state.flow === f.id ? "on" : "";
+    b.onclick = function () { state.flow = f.id; state.sel = null; draw(); };
+    bar.appendChild(b);
+  });
+  var bi = document.createElement("button");
+  bi.textContent = L.issues + " (" + ISSUES.length + ")"; bi.className = "bad" + (state.issues ? " on" : "");
+  bi.onclick = function () { state.issues = !state.issues; draw(); };
+  bar.appendChild(bi);
+  [["+", 1.25], ["−", 0.8]].forEach(function (z) {
+    var b = document.createElement("button"); b.textContent = z[0];
+    b.onclick = function () { zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, z[1]); };
+    bar.appendChild(b);
+  });
+  var bf = document.createElement("button"); bf.textContent = L.fit; bf.onclick = fit; bar.appendChild(bf);
+}
+
+/* ---------- pan / zoom ---------- */
+var view = {x: 0, y: 0, k: 1};
+function apply() { vp.setAttribute("transform", "translate(" + view.x + " " + view.y + ") scale(" + view.k + ")"); }
+function zoomAt(px, py, f) {
+  var k = Math.min(3, Math.max(0.15, view.k * f)); f = k / view.k;
+  view.x = px - (px - view.x) * f; view.y = py - (py - view.y) * f; view.k = k; apply();
+}
+function fit() {
+  var maxX = 0, maxY = 0;
+  NODES.forEach(function (n) { maxX = Math.max(maxX, n.x + n.w); maxY = Math.max(maxY, n.y + n.h); });
+  var w = stage.clientWidth, h = stage.clientHeight, m = 60;
+  var k = Math.min((w - m) / (maxX + 40), (h - m - 40) / (maxY + 40));
+  view.k = k; view.x = (w - maxX * k) / 2; view.y = 50; apply();
+}
+stage.addEventListener("wheel", function (e) {
+  e.preventDefault();
+  var r = stage.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
+}, {passive: false});
+
+var drag = null, moved = false;
+stage.addEventListener("pointerdown", function (e) {
+  if (e.target.closest("#bar")) return;
+  drag = {x: e.clientX, y: e.clientY, vx: view.x, vy: view.y}; moved = false;
+});
+window.addEventListener("pointermove", function (e) {
+  if (!drag) return;
+  var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!moved && Math.abs(dx) + Math.abs(dy) > 4) { moved = true; stage.classList.add("drag"); }
+  if (moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; apply(); }
+});
+window.addEventListener("pointerup", function () { drag = null; stage.classList.remove("drag"); });
+stage.addEventListener("click", function (e) {
+  if (moved) { moved = false; return; }
+  var n = e.target.closest(".node");
+  state.sel = n ? n.getAttribute("data-id") : null;
+  draw();
+});
+window.addEventListener("resize", fit);
+
+draw(); fit();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "project": "demo-notes",
+    "repo": "example/demo-notes",
+    "commit": "0000000",
+    "generated": "2026-01-01",
+    "lang": "en",
+    "sources": ["code"],
+    "pathAliases": {"B/": "backend/src/", "F/": "frontend/src/"},
+    "summary": "Invented application used as a format example. A web client talks to a REST API that stores notes in SQLite and sends a daily email digest from a scheduled job."
+  },
+  "cols": [{"t": "Client"}, {"t": "API"}, {"t": "Modules"}, {"t": "Storage"}, {"t": "External"}],
+  "nodes": [
+    {"id": "ui_notes", "col": 0, "y": 70, "kind": "ui", "t": "Notes page", "s": "/notes",
+     "d": "Lists notes and creates new ones.",
+     "evidence": [{"file": "F/NotesPage.jsx", "line": "12-84", "symbol": "NotesPage"}]},
+    {"id": "cron", "col": 0, "y": 160, "kind": "ui", "t": "Daily timer", "s": "07:00",
+     "d": "Starts the digest job once a day.",
+     "evidence": [{"file": "B/scheduler.js", "line": "5-18", "symbol": "schedule"}]},
+    {"id": "api_notes", "col": 1, "y": 70, "kind": "api", "t": "Notes routes", "s": "/api/notes",
+     "d": "Validates requests and returns notes.",
+     "evidence": [{"file": "B/routes/notes.js", "line": "8-52", "symbol": "router"}]},
+    {"id": "m_notes", "col": 2, "y": 70, "kind": "mod", "t": "Note service", "s": "services/notes.js",
+     "d": "Creates and lists notes.",
+     "evidence": [{"file": "B/services/notes.js", "line": "4-47", "symbol": "createNote"}]},
+    {"id": "m_digest", "col": 2, "y": 160, "kind": "mod", "t": "Digest builder", "s": "services/digest.js",
+     "d": "Collects the notes of the last day and formats the email.",
+     "evidence": [{"file": "B/services/digest.js", "line": "6-39", "symbol": "buildDigest"}]},
+    {"id": "db", "col": 3, "y": 70, "kind": "store", "t": "notes.db", "s": "SQLite",
+     "d": "Single table with the notes.",
+     "evidence": [{"file": "B/db.js", "line": "3-21", "symbol": "CREATE TABLE"}]},
+    {"id": "x_mail", "col": 4, "y": 160, "kind": "ext", "t": "SMTP server", "s": "port 587",
+     "d": "Delivers the digest.",
+     "evidence": [{"file": "B/mailer.js", "line": "2-27", "symbol": "sendMail"}]}
+  ],
+  "flows": [
+    {"id": "create", "name": "1 - Create a note", "trigger": "user",
+     "note": "The note is stored and returned to the page.",
+     "steps": [
+       {"a": "ui_notes", "b": "api_notes", "l": "POST /api/notes", "t": "F/NotesPage.jsx:41 sends the form.",
+        "evidence": [{"file": "F/NotesPage.jsx", "line": "41"}]},
+       {"a": "api_notes", "b": "m_notes", "l": "createNote()", "t": "B/routes/notes.js:30 calls the service after validating.",
+        "evidence": [{"file": "B/routes/notes.js", "line": "30"}]},
+       {"a": "m_notes", "b": "db", "l": "INSERT", "t": "B/services/notes.js:22 writes the row.",
+        "evidence": [{"file": "B/services/notes.js", "line": "22"}]}
+     ]},
+    {"id": "digest", "name": "2 - Daily digest", "trigger": "job",
+     "note": "One email per day. A delivery failure is only logged.",
+     "steps": [
+       {"a": "cron", "b": "m_digest", "l": "buildDigest()", "t": "B/scheduler.js:11 runs the job.",
+        "evidence": [{"file": "B/scheduler.js", "line": "11"}]},
+       {"a": "m_digest", "b": "db", "l": "SELECT last day", "t": "B/services/digest.js:14 reads the recent notes.",
+        "evidence": [{"file": "B/services/digest.js", "line": "14"}]},
+       {"a": "m_digest", "b": "x_mail", "l": "send email", "t": "B/services/digest.js:33 hands the message to the mailer.",
+        "evidence": [{"file": "B/services/digest.js", "line": "33"}]}
+     ]}
+  ],
+  "issues": [
+    {"id": 1, "t": "Failed digest is lost", "d": "B/services/digest.js:35 logs the error and does not retry. Not verified at runtime.",
+     "nodes": ["m_digest", "x_mail"], "severity": "high", "source": "code"}
+  ],
+  "unresolved": [
+    {"what": "Delivery behaviour of the SMTP server", "reason": "Not executed"}
+  ]
+}
