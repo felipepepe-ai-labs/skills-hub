@@ -102,7 +102,7 @@ git push -u origin release/vX.Y.Z && gh pr create --base main --title "release: 
 # after merge: git tag -a vX.Y.Z && git push origin vX.Y.Z
 ```
 
-CI: `quality.yml` runs `./scripts/lint.sh` on push to `main` and all PRs. `release.yml` auto-publishes GitHub releases on `v*` tags via `softprops/action-gh-release`.
+Lint runs only locally, in the `pre-push` hook (`.githooks/`); GitHub does not run it. `release.yml` auto-publishes GitHub releases on `v*` tags via `softprops/action-gh-release`.
 
 ## Important files to know
 
