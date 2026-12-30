@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [5.2.0] - 2026-12-30
+
 ### Añadido
 
 - Skills `arch-canvas` (mapa visual de arquitectura con evidencia), `checked-loop` (implementación por unidades con comprobaciones congeladas) y `context-lean` (datos voluminosos y esperas fuera del contexto).
@@ -264,7 +266,8 @@ changelog en su momento; ver
 
 - `README.md` ahora incluye flujo profesional recomendado y seccion de calidad automatizada.
 
-[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.1...HEAD
+[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.2.0...HEAD
+[5.2.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.1...v5.2.0
 [5.1.1]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.0...v5.1.1
 [5.1.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v4.0.0...v5.0.0
