@@ -1,0 +1,65 @@
+{
+  "dialect": "oracle",
+  "routines": [
+    {
+      "id": "PKG_PEDIDOS",
+      "name": "pkg_pedidos",
+      "kind": "package",
+      "source": "CREATE OR REPLACE PACKAGE BODY pkg_pedidos AS\n  PROCEDURE cerrar_dia IS\n  BEGIN\n    INSERT INTO totales_diarios (dia, total) SELECT dia, SUM(importe) FROM pedidos GROUP BY dia;\n    UPDATE pedidos SET cerrado = 1 WHERE dia = TRUNC(SYSDATE);\n  END cerrar_dia;\nEND pkg_pedidos;"
+    },
+    {
+      "id": "BLOQUE_ANONIMO",
+      "name": "bloque_anonimo",
+      "kind": "procedure",
+      "source": "BEGIN\n  INSERT INTO auditoria (accion) VALUES ('x');\n  DELETE FROM temporal;\nEND;"
+    },
+    {
+      "id": "RECALCULAR",
+      "name": "recalcular",
+      "kind": "procedure",
+      "source": "CREATE OR REPLACE PROCEDURE recalcular IS\n  CURSOR c IS SELECT id, importe FROM facturas WHERE pendiente = 1;\nBEGIN\n  FOR r IN c LOOP\n    UPDATE saldos SET total = total + r.importe WHERE cliente_id = r.id;\n  END LOOP;\nEND;"
+    },
+    {
+      "id": "PURGAR",
+      "name": "purgar",
+      "kind": "procedure",
+      "source": "CREATE OR REPLACE PROCEDURE purgar(p_tabla VARCHAR2) IS\nBEGIN\n  EXECUTE IMMEDIATE 'DELETE FROM ' || p_tabla;\nEND;"
+    },
+    {
+      "id": "SINCRONIZAR",
+      "name": "sincronizar",
+      "kind": "procedure",
+      "source": "CREATE OR REPLACE PROCEDURE sincronizar IS\nBEGIN\n  MERGE INTO clientes c USING clientes_stage s ON (c.id = s.id)\n  WHEN MATCHED THEN UPDATE SET c.nombre = s.nombre\n  WHEN NOT MATCHED THEN INSERT (id, nombre) VALUES (s.id, s.nombre);\nEND;"
+    },
+    {
+      "id": "SEGURO",
+      "name": "seguro",
+      "kind": "procedure",
+      "source": "CREATE OR REPLACE PROCEDURE seguro IS\nBEGIN\n  INSERT INTO destino SELECT * FROM origen;\nEXCEPTION\n  WHEN OTHERS THEN INSERT INTO errores (msg) VALUES (SQLERRM);\nEND;"
+    },
+    {
+      "id": "TRG_PEDIDOS",
+      "name": "trg_pedidos",
+      "kind": "procedure",
+      "source": "CREATE OR REPLACE TRIGGER trg_pedidos AFTER INSERT ON pedidos FOR EACH ROW\nBEGIN\n  INSERT INTO historico_pedidos (id) VALUES (:NEW.id);\nEND;"
+    },
+    {
+      "id": "CARGAR",
+      "name": "cargar",
+      "kind": "procedure",
+      "source": "CREATE OR REPLACE PROCEDURE cargar IS\n  TYPE t_ids IS TABLE OF NUMBER;\n  v_ids t_ids;\nBEGIN\n  SELECT id BULK COLLECT INTO v_ids FROM pendientes;\n  FORALL i IN 1 .. v_ids.COUNT INSERT INTO procesados (id) VALUES (v_ids(i));\nEND;"
+    },
+    {
+      "id": "TOTAL_CLIENTE",
+      "name": "total_cliente",
+      "kind": "function",
+      "source": "CREATE OR REPLACE FUNCTION total_cliente(p_id NUMBER) RETURN NUMBER IS\n  v NUMBER;\nBEGIN\n  SELECT SUM(importe) INTO v FROM movimientos WHERE cliente = p_id;\n  RETURN v;\nEND;"
+    },
+    {
+      "id": "ORQUESTAR",
+      "name": "orquestar",
+      "kind": "procedure",
+      "source": "CREATE OR REPLACE PROCEDURE orquestar IS\nBEGIN\n  pkg_pedidos.cerrar_dia;\n  INSERT INTO log_ejecucion (ts) VALUES (SYSDATE);\nEND;"
+    }
+  ]
+}

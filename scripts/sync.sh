@@ -129,13 +129,14 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
   done
 
   # Poda de huerfanas: skills del destino que ya no existen en ninguna fuente.
-  # Se preservan directorios privados/compartidos (_*, .*), igual que en la copia.
+  # Se preservan directorios privados/compartidos (_*, .*), igual que en la copia,
+  # y synced/, que la propia app gestiona y no forma parte del catalogo.
   if [[ -n "${missing_sources[$app_id]:-}" ]]; then
     skills_hub_warn "$app_id: no se poda, faltan fuentes: ${missing_sources[$app_id]}"
   elif [[ -d "$install_path" ]]; then
     while IFS= read -r -d '' installed_dir; do
       installed_name="$(basename "$installed_dir")"
-      [[ "$installed_name" == _* || "$installed_name" == .* ]] && continue
+      [[ "$installed_name" == _* || "$installed_name" == .* || "$installed_name" == synced ]] && continue
       [[ -n "${expected_skills[$installed_name]:-}" ]] && continue
       if [[ "$DRY_RUN" == true ]]; then
         echo "PLAN: rm -rf $installed_dir (huerfana)"

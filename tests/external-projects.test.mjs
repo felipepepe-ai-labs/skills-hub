@@ -42,6 +42,9 @@ function makeHub({ withExternal, externalFlag = true }) {
     detectPaths: { linux: ["~/.agents"] },
     projects: ["casa", "workflow"],
     skillVariants: ["common"],
+    configFiles: [
+      { source: "behavior/agents.md", target: { linux: "~/.agents/AGENTS.md" }, strategy: "copy" },
+    ],
   };
   write(path.join(root, "config/apps.json"), JSON.stringify({ apps: [app] }));
   write(
@@ -55,6 +58,7 @@ function makeHub({ withExternal, externalFlag = true }) {
   );
   write(path.join(root, "config/sync-map.sh"), "SYNC_PAIRS=()\n");
 
+  write(path.join(root, "behavior/agents.md"), "hub version\n");
   addSkill(path.join(root, "projects/workflow/skills/common"), "portable");
   if (withExternal) addSkill(path.join(root, EXTERNAL_ROOT, "skills/common"), "intranet");
   return root;
@@ -119,11 +123,40 @@ describe("sync.sh with external projects", () => {
     assert.deepEqual(installedSkills(home), ["intranet", "portable"]);
   });
 
+  it("keeps the synced folder that the agent manages itself", () => {
+    const home = makeHome(["synced", "orphan"]);
+
+    runSync(makeHub({ withExternal: true }), home);
+
+    assert.deepEqual(installedSkills(home), ["intranet", "portable", "synced"]);
+  });
+
   it("does not delete installed skills when the external repo is absent", () => {
     const home = makeHome(["intranet", "orphan"]);
 
     runSync(makeHub({ withExternal: false }), home);
 
     assert.deepEqual(installedSkills(home), ["intranet", "orphan", "portable"]);
+  });
+});
+
+describe("sync.sh with behavior files", () => {
+  const behaviorFile = (home) => path.join(home, ".agents/AGENTS.md");
+
+  it("keeps a behavior file that already exists", () => {
+    const home = makeHome([]);
+    write(behaviorFile(home), "my version\n");
+
+    runSync(makeHub({ withExternal: true }), home);
+
+    assert.equal(fs.readFileSync(behaviorFile(home), "utf8"), "my version\n");
+  });
+
+  it("installs a behavior file that is missing", () => {
+    const home = makeHome([]);
+
+    runSync(makeHub({ withExternal: true }), home);
+
+    assert.equal(fs.readFileSync(behaviorFile(home), "utf8"), "hub version\n");
   });
 });

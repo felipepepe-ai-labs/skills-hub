@@ -1,0 +1,7 @@
+{"dialect":"postgres","schema":"public","routines":[
+ {"id":"public.sp_close_day","name":"sp_close_day","kind":"procedure",
+  "source":"WITH recent AS (SELECT * FROM orders) INSERT INTO daily_totals (d, total) SELECT o.day, sum(o.amt) FROM recent o JOIN Users u ON u.id=o.user_id; UPDATE Orders SET closed=true; DELETE FROM temp_stage;"},
+ {"id":"public.sp_broken","name":"sp_broken","kind":"procedure","source":"THIS IS ((( NOT SQL"},
+ {"id":"public.sp_empty","name":"sp_empty","kind":"procedure","source":"  "},
+ {"id":"public.sp_caller","name":"sp_caller","kind":"procedure","source":"SELECT sp_close_day(); CALL sp_close_day(); CALL public.sp_close_day(1); CALL sp_ghost();"}
+]}

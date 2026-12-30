@@ -4,6 +4,7 @@ set -euo pipefail
 # Installs configFiles with strategy "copy" from apps.json.
 # Used for plain behavior files (CLAUDE.md, copilot-instructions.md) that
 # must be copied as-is, without merge or managed-block logic.
+# A target that already exists belongs to the user and is never overwritten.
 #
 # Only processes apps whose detect paths exist on the current machine.
 # Skips apps handled by install-opencode-config.mjs (strategy != "copy").
@@ -96,7 +97,9 @@ for i in $(seq 0 $((app_count - 1))); do
       fi
     fi
 
-    if $DRY_RUN; then
+    if [[ -e "$dst_abs" || -L "$dst_abs" ]]; then
+      skills_hub_info "KEEP [$app_id]: $dst_abs already exists"
+    elif $DRY_RUN; then
       echo "PLAN: cp $src_abs -> $dst_abs"
     else
       cp "$src_abs" "$dst_abs"

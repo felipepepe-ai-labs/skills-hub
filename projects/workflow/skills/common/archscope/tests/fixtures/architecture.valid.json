@@ -1,0 +1,257 @@
+{
+  "nodes": [
+    {
+      "id": "web",
+      "label": "Web",
+      "lane": "frontend",
+      "kind": "app",
+      "files": [
+        "web/app.ts"
+      ]
+    },
+    {
+      "id": "api",
+      "label": "API",
+      "lane": "backend",
+      "kind": "service",
+      "files": [
+        "api/main.py"
+      ]
+    },
+    {
+      "id": "job1",
+      "label": "NightlyJob",
+      "lane": "infra",
+      "kind": "job",
+      "files": [
+        "cron.yaml"
+      ]
+    },
+    {
+      "id": "public.orders",
+      "label": "orders",
+      "lane": "data",
+      "kind": "table",
+      "files": [
+        "db"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "nullable": false
+        }
+      ],
+      "fks": [
+        {
+          "column": "user_id",
+          "references": {
+            "node": "public.users",
+            "column": "id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "public.users",
+      "label": "users",
+      "lane": "data",
+      "kind": "table",
+      "files": [
+        "db"
+      ]
+    },
+    {
+      "id": "stripe",
+      "label": "Stripe",
+      "lane": "external",
+      "kind": "external-api",
+      "files": []
+    },
+    {
+      "id": "public.pkg_pedidos",
+      "label": "pkg_pedidos",
+      "lane": "data",
+      "kind": "package",
+      "files": [
+        "db/pkg_pedidos.sql"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "web",
+      "to": "api",
+      "call": "POST /orders",
+      "access": "http",
+      "evidence": {
+        "file": "web/app.ts",
+        "symbol": "createOrder"
+      }
+    },
+    {
+      "id": "e2",
+      "from": "api",
+      "to": "public.orders",
+      "call": "insert_order",
+      "access": "write",
+      "evidence": {
+        "file": "api/main.py",
+        "symbol": "insert_order",
+        "line": 10
+      }
+    },
+    {
+      "id": "e3",
+      "from": "api",
+      "to": "public.users",
+      "call": "touch_user",
+      "access": "write",
+      "evidence": {
+        "file": "api/repo.py",
+        "symbol": "touch_user"
+      }
+    },
+    {
+      "id": "e4",
+      "from": "job1",
+      "to": "api",
+      "call": "run_nightly",
+      "access": "call",
+      "evidence": {
+        "file": "cron.yaml",
+        "symbol": "nightly"
+      }
+    },
+    {
+      "id": "e5",
+      "from": "api",
+      "to": "stripe",
+      "call": "charge",
+      "access": "http",
+      "evidence": {
+        "file": "api/pay.py",
+        "symbol": "charge"
+      }
+    },
+    {
+      "id": "e6",
+      "from": "public.pkg_pedidos",
+      "to": "public.orders",
+      "call": "cerrar_dia",
+      "access": "write",
+      "ops": [
+        "insert",
+        "delete"
+      ],
+      "evidence": {
+        "file": "db/pkg_pedidos.sql",
+        "symbol": "cerrar_dia"
+      }
+    }
+  ],
+  "flows": [
+    {
+      "id": "f1",
+      "title": "Crear pedido",
+      "entrypoint": "web",
+      "trigger": "ui",
+      "steps": [
+        {
+          "n": 1,
+          "from": "web",
+          "to": "api",
+          "call": "POST /orders",
+          "description": "crea",
+          "evidence": {
+            "file": "web/app.ts",
+            "symbol": "createOrder"
+          }
+        },
+        {
+          "n": 2,
+          "from": "api",
+          "to": "public.orders",
+          "call": "insert_order",
+          "description": "escribe",
+          "evidence": {
+            "file": "api/main.py",
+            "symbol": "insert_order"
+          }
+        },
+        {
+          "n": 3,
+          "from": "api",
+          "to": "public.users",
+          "call": "touch_user",
+          "description": "escribe",
+          "branch": true,
+          "evidence": {
+            "file": "api/repo.py",
+            "symbol": "touch_user"
+          }
+        },
+        {
+          "n": 4,
+          "from": "api",
+          "to": "stripe",
+          "call": "charge",
+          "description": "cobra",
+          "branch": true,
+          "evidence": {
+            "file": "api/pay.py",
+            "symbol": "charge"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "title": "Job nocturno",
+      "entrypoint": "job1",
+      "trigger": "job",
+      "steps": [
+        {
+          "n": 1,
+          "from": "job1",
+          "to": "api",
+          "call": "run_nightly",
+          "description": "dispara",
+          "evidence": {
+            "file": "cron.yaml",
+            "symbol": "nightly"
+          }
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "file": "api/dyn.py",
+      "symbol": "build",
+      "reason": "dynamic-sql",
+      "detail": "concat"
+    }
+  ],
+  "stats": {
+    "nodes_by_lane": {
+      "backend": 1,
+      "data": 3,
+      "external": 1,
+      "frontend": 1,
+      "infra": 1
+    },
+    "edges_by_access": {
+      "call": 1,
+      "http": 2,
+      "write": 3
+    },
+    "data_access": {
+      "resolved": 3,
+      "dynamic": 1,
+      "pct_resolved": 75.0
+    },
+    "flows": 2
+  }
+}
