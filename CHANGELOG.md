@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- `sync.sh` instala la carpeta `_shared` que usan las skills (antes la omitía y quedaba desactualizada), y `check.sh` avisa si difiere.
+
 ### Eliminado
 
 - El workflow `Quality` (lint) de GitHub Actions y su check obligatorio; el lint se ejecuta en local con el hook `pre-push`.

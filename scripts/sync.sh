@@ -121,15 +121,15 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
 
     while IFS= read -r -d '' skill_dir; do
       skill_name="$(basename "$skill_dir")"
-      # Excluir privados/compartidos (mismo criterio que el catalogo).
-      [[ "$skill_name" == _* || "$skill_name" == .* ]] && continue
+      # Excluir privados (_*, .*), salvo _shared: las skills leen sus archivos.
+      [[ "$skill_name" != _shared && ( "$skill_name" == _* || "$skill_name" == .* ) ]] && continue
       expected_skills["$skill_name"]=1
       rsync "${rsync_base[@]}" "$skill_dir/" "$install_path/$skill_name/"
     done < <(find "$abs_source" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
   done
 
   # Poda de huerfanas: skills del destino que ya no existen en ninguna fuente.
-  # Se preservan directorios privados/compartidos (_*, .*), igual que en la copia,
+  # Nunca se podan directorios privados/compartidos (_*, .*),
   # y synced/, que la propia app gestiona y no forma parte del catalogo.
   if [[ -n "${missing_sources[$app_id]:-}" ]]; then
     skills_hub_warn "$app_id: no se poda, faltan fuentes: ${missing_sources[$app_id]}"
