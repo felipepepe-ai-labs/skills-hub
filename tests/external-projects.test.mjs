@@ -119,6 +119,14 @@ describe("sync.sh with external projects", () => {
     assert.deepEqual(installedSkills(home), ["intranet", "portable"]);
   });
 
+  it("keeps the synced folder that the agent manages itself", () => {
+    const home = makeHome(["synced", "orphan"]);
+
+    runSync(makeHub({ withExternal: true }), home);
+
+    assert.deepEqual(installedSkills(home), ["intranet", "portable", "synced"]);
+  });
+
   it("does not delete installed skills when the external repo is absent", () => {
     const home = makeHome(["intranet", "orphan"]);
 

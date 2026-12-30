@@ -9,6 +9,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- `archscope`, `mcp-builder`, `openai-docs` y `skills-catalog-maintainer` (common): skills que solo existían en una máquina local.
+- `sync.sh` ya no poda la carpeta `synced/`, gestionada por la propia app.
 - Proyecto `casa` externo y opcional: las skills `.casa` se leen del repo privado `skills-casa` montado en `external/skills-casa`.
 - Tests con `node:test` (`pnpm test`), ejecutados también por `lint.sh`.
 - `sync.sh` ya no poda las apps a las que les falta alguna fuente declarada.
