@@ -1,0 +1,6 @@
+{"dialect":"tsql","routines":[
+ {"id":"dbo.sp_outer","name":"sp_outer","kind":"procedure",
+  "source":"CREATE PROCEDURE dbo.sp_outer AS BEGIN EXEC dbo.sp_inner; SELECT * FROM dbo.Clients; END"},
+ {"id":"dbo.sp_inner","name":"sp_inner","kind":"procedure",
+  "source":"CREATE PROCEDURE dbo.sp_inner AS BEGIN UPDATE dbo.clients SET x=1; SELECT * FROM DBO.CLIENTS; END"}
+]}

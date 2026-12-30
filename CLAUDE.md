@@ -9,13 +9,15 @@ Single source of truth (a GitHub repo) for managing AI assistant skills and dist
 ## Architecture
 
 - `projects/workflow/` - portable development, agent, SDD, analysis, and documentation skills
+- `external/skills-casa/projects/casa/` - optional private `.casa` skills (separate repo `skills-casa`, git-ignored); when absent, `sync.sh` skips pruning for the apps that declare it
 - Each project keeps `skills/common`, `skills/copilot-only`, and `skills/claude-only`
 - `agents/common` - cross-platform sub-agent definitions (installed to `~/.claude/agents/`)
 - `agents/claude-only` - Claude-specific sub-agent definitions
 - `config/projects.json` - canonical project boundaries and skill sources
 - `config/apps.json` - manifest defining target apps, their detect paths, install paths, project variants, and agent sources
 - `config/sync-map.sh` - legacy copy sync pairs in format `<rel_path>::<abs_path>` for copyable content (e.g., VS Code prompts)
-- `scripts/sync.sh` - copy-based installer (rsync) that copies skills from sources to each detected app's installPath and prunes orphan skills no longer present in any source (preserving `_*`/`.*` dirs); enforces the local-only invariant via `skills_hub_assert_local`
+- `scripts/sync.sh` - copy-based installer (rsync) that copies skills from sources to each detected app's installPath and prunes orphan skills no longer present in any source (preserving `_*`/`.*` and `synced/` dirs); enforces the local-only invariant via `skills_hub_assert_local`
+- `scripts/install-behavior.sh` - copies the `behavior/` files (strategy `copy`) only when the target does not exist; existing user files are never overwritten
 - `scripts/install-opencode-config.mjs` - installs OpenCode managed config (json-merge + markdown managed block); the only piece that needs Node merge logic
 - `scripts/lib/common.sh` - shared bash helpers, including `skills_hub_assert_local` (NAS guard)
 - `bin/skills-hub.js` - official CLI wrapping the installer and all validation scripts
@@ -35,6 +37,8 @@ Pre-PR local validation (in order):
 ./scripts/lint.sh            # syntax check (bash -n, node --check, shellcheck, JSON, sync-map format)
 ./scripts/check.sh           # drift detection between sources and targets
 ```
+
+Local hooks (enable once per clone): `git config core.hooksPath .githooks`. `pre-push` runs the branch-name check (`scripts/validate-branch.sh`, also used by CI) and `lint.sh`; every hook still calls the global one.
 
 Sync operations:
 ```bash

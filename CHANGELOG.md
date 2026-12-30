@@ -7,6 +7,20 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [5.1.0] - 2026-12-30
+
+### Añadido
+
+- Hooks locales en `.githooks/` (se activan con `git config core.hooksPath .githooks`): el `pre-push` ejecuta la validación de rama y el lint. Las reglas de rama viven en `scripts/validate-branch.sh`, que también usa la CI.
+- `archscope`, `mcp-builder`, `openai-docs` y `skills-catalog-maintainer` (common): skills que solo existían en una máquina local.
+- `sync.sh` ya no poda la carpeta `synced/`, gestionada por la propia app.
+- Los archivos de comportamiento (`CLAUDE.md`, `copilot-instructions.md`) solo se instalan si no existen; para actualizar uno, bórralo o cópialo a mano desde `behavior/`.
+- Proyecto `casa` externo y opcional: las skills `.casa` se leen del repo privado `skills-casa` montado en `external/skills-casa`.
+- Tests con `node:test` (`pnpm test`), ejecutados también por `lint.sh`.
+- `sync.sh` ya no poda las apps a las que les falta alguna fuente declarada.
+- `root-cause-audit` (common): auditoría de causa raíz basada en evidencia para errores y fallos silenciosos. Mapea el código con el grafo cbm (indexa el proyecto si hace falta y continúa), formula hipótesis con `file:line`, las valida con consultas de solo lectura que ejecuta el usuario (doble evidencia datos + código), genera el informe y registra cada fase en Engram. Incluye plantilla opcional de herramienta de remediación CHECK/SIMULATE/EXECUTE con tablas `logs`/`trazas`.
+- `silent-failure-probe` (common): skill compañera preventiva de `root-cause-audit`. Barre el código con cbm buscando puntos donde puede haber fallos silenciosos (incluidos los de ausencia de datos: config, mapeos, roles de baja), los puntúa por riesgo y genera pruebas de código (la rama muda debe avisar) y consultas de datos de solo lectura. Clasifica cada punto como `ACTIVE`, `LATENT` o `COVERED` y entrega los activos a `root-cause-audit`. Reutiliza el catálogo de patrones y el agente `silent-failure-hunter` si está instalado.
+
 ## [5.0.0] - 2026-08-22
 
 ### Añadido
@@ -232,7 +246,8 @@ changelog en su momento; ver
 
 - `README.md` ahora incluye flujo profesional recomendado y seccion de calidad automatizada.
 
-[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.0.0...HEAD
+[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v4.0.0...v5.0.0
 [4.0.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/FelipePepe/skills-hub/compare/v2.8.0...v3.0.0

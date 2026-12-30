@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>archscope</title>
+<style>
+:root{
+  --bg:#0d0d0f; --panel:#121215; --line:#26262c; --line-soft:#1c1c21;
+  --fg:#d8d8de; --fg-dim:#7a7a86; --accent:#f5b301; --write:#e0603a;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font:12px/1.45 var(--mono);-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);
+  padding:2px 7px;cursor:pointer;border-radius:0}
+button:hover{border-color:var(--accent);color:var(--accent)}
+
+#app{display:flex;height:100vh;overflow:hidden}
+#canvas{flex:1 1 65%;min-width:0;overflow:auto;position:relative}
+#side{flex:0 0 35%;max-width:460px;min-width:300px;display:flex;flex-direction:column;
+  border-left:1px solid var(--line);background:var(--panel)}
+
+.sec{display:flex;flex-direction:column;min-height:0}
+.sec + .sec{border-top:1px solid var(--line)}
+#scenarios{flex:0 0 auto;max-height:46%}
+#steps{flex:1 1 auto}
+.sec > header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-bottom:1px solid var(--line-soft);
+  color:var(--fg-dim);letter-spacing:.14em;font-size:10px;text-transform:uppercase;
+  position:sticky;top:0;background:var(--panel);z-index:2;
+}
+.sec > .body{overflow:auto;padding:4px 0}
+
+/* ---- scenarios ---- */
+.flow{padding:7px 10px;border-left:2px solid transparent;cursor:pointer}
+.flow:hover{background:#17171b}
+.flow.on{border-left-color:var(--accent);background:#17171b}
+.flow .t{color:var(--fg)}
+.flow.on .t{color:var(--accent)}
+.flow .s{color:var(--fg-dim);font-size:11px}
+.flow .trig{color:var(--fg-dim);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+
+/* ---- steps ---- */
+.empty{padding:14px 10px;color:var(--fg-dim)}
+.step{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:8px 10px;
+  border-bottom:1px solid var(--line-soft)}
+.step:hover,.step.hot{background:#17171b}
+.step .n{width:18px;height:18px;line-height:17px;text-align:center;font-size:10px;
+  border:1px solid var(--line);border-radius:50%;color:var(--fg-dim)}
+.step.hot .n,.step:hover .n{border-color:var(--accent);color:var(--accent)}
+.step .path{color:var(--fg-dim);font-size:11px;word-break:break-all}
+.step .path b{color:var(--fg);font-weight:400}
+.step .call{color:var(--accent);word-break:break-all}
+.step .call.w::after{content:" WRITE";color:var(--write);font-size:10px;letter-spacing:.1em}
+.step .d{color:var(--fg-dim);font-size:11px;margin-top:3px}
+.step .ev{color:#4d4d57;font-size:10px;margin-top:2px;word-break:break-all}
+
+/* ---- graph ---- */
+/* Scales down to fit the canvas width instead of pushing the data lane off
+   screen; the viewBox keeps every coordinate fixed, so nothing reflows. */
+svg{display:block;max-width:100%;height:auto}
+.lane-label{fill:var(--fg-dim);font-size:9px;letter-spacing:.16em}
+.lane-rule{stroke:var(--line-soft);stroke-width:1}
+.node{cursor:default}
+.node .card{fill:#141418;stroke:var(--line);stroke-width:1}
+.node .mark{stroke:var(--line);stroke-width:1;fill:none}
+.node .label{fill:var(--fg);font-size:11px}
+.node .sub{fill:var(--fg-dim);font-size:9.5px}
+.node{opacity:.35;transition:opacity .12s linear}
+.node.act{opacity:1}
+.node.act .card{stroke:var(--accent)}
+.node.act .mark{stroke:var(--accent)}
+.node.hot .card{stroke:var(--accent);stroke-width:2}
+.edge path{fill:none;stroke:var(--accent);stroke-width:1.2;opacity:.55}
+.edge.w path{stroke:var(--write)}
+.edge.hot path{opacity:1;stroke-width:2}
+.edge .badge{fill:var(--bg);stroke:var(--accent);stroke-width:1}
+.edge.w .badge{stroke:var(--write)}
+.edge .bnum{fill:var(--accent);font-size:9px;text-anchor:middle}
+.edge.w .bnum{fill:var(--write)}
+.edge{cursor:pointer}
+
+/* ---- gaps panel ---- */
+#gaps{position:fixed;left:0;bottom:0;width:65%;max-width:none;background:var(--panel);
+  border-top:1px solid var(--line);border-right:1px solid var(--line);z-index:5}
+#gaps > header{display:flex;align-items:center;gap:10px;padding:6px 10px;cursor:pointer;
+  color:var(--fg-dim);letter-spacing:.14em;font-size:10px;text-transform:uppercase}
+#gaps > header:hover{color:var(--accent)}
+#gaps .body{display:none;max-height:38vh;overflow:auto;padding:8px 10px 12px;
+  border-top:1px solid var(--line-soft)}
+#gaps.open .body{display:block}
+#gaps .caret{color:var(--accent)}
+.statgrid{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px}
+.statgrid div{color:var(--fg-dim)}
+.statgrid b{color:var(--fg);font-weight:400}
+table.gaps{border-collapse:collapse;width:100%}
+table.gaps td{padding:2px 8px 2px 0;vertical-align:top;font-size:11px;
+  border-bottom:1px solid var(--line-soft)}
+table.gaps td.r{color:var(--write);white-space:nowrap}
+table.gaps td.f{color:var(--fg)}
+table.gaps td.s{color:var(--fg-dim)}
+.pct{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <section id="canvas"><svg id="graph" xmlns="http://www.w3.org/2000/svg"></svg></section>
+  <aside id="side">
+    <div class="sec" id="scenarios">
+      <header><span>Scenarios</span><button id="clear">Clear selection</button></header>
+      <div class="body" id="flow-list"></div>
+    </div>
+    <div class="sec" id="steps">
+      <header><span>Steps</span><span id="step-meta"></span></header>
+      <div class="body" id="step-list"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="gaps">
+  <header id="gaps-toggle"><span class="caret">▸</span><span id="gaps-title">Unresolved &amp; stats</span></header>
+  <div class="body" id="gaps-body"></div>
+</div>
+
+<script>
+const DATA = __ARCHITECTURE_JSON__;
+
+// ---------------------------------------------------------------- layout
+// Deterministic by construction: lanes in a fixed order, nodes sorted by id.
+// Positions depend only on the input, never on interaction, so selecting a
+// flow can never move a card.
+const LANES = ["client", "frontend", "backend", "infra", "data", "external"];
+const CARD_W = 174, CARD_H = 50, GAP_Y = 14, GAP_X = 58;
+const PAD_X = 64, PAD_Y = 42;   // left pad also clears same-lane edge bows
+
+const nodes = (DATA.nodes || []).slice();
+const edges = (DATA.edges || []).slice();
+const flows = (DATA.flows || []).slice();
+
+const byId = new Map(nodes.map(n => [n.id, n]));
+const activeLanes = LANES.filter(l => nodes.some(n => n.lane === l));
+const pos = new Map();
+
+activeLanes.forEach((lane, col) => {
+  nodes.filter(n => n.lane === lane)
+       .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+       .forEach((n, row) => {
+         pos.set(n.id, {
+           x: PAD_X + col * (CARD_W + GAP_X),
+           y: PAD_Y + row * (CARD_H + GAP_Y)
+         });
+       });
+});
+
+const colHeights = activeLanes.map(l => nodes.filter(n => n.lane === l).length);
+const W = PAD_X * 2 + activeLanes.length * CARD_W + Math.max(0, activeLanes.length - 1) * GAP_X;
+const H = PAD_Y + Math.max(1, ...colHeights) * (CARD_H + GAP_Y) + 90;
+
+// Edge lookup: a step names an edge by (from, to, call).
+const edgeKey = e => e.from + "\u0000" + e.to + "\u0000" + e.call;
+const edgeByKey = new Map(edges.map(e => [edgeKey(e), e]));
+const stepEdge = s => edgeByKey.get(edgeKey(s));
+
+// ---------------------------------------------------------------- state
+let activeFlow = null;   // flow object
+let hotStep = null;      // step number
+let hotNode = null;      // node id
+
+const svg = document.getElementById("graph");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => {
+  const node = document.createElementNS(NS, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(node);
+  return node;
+};
+
+function truncate(text, max) {
+  text = String(text == null ? "" : text);
+  return text.length > max ? text.slice(0, max - 1) + "…" : text;
+}
+
+// ---------------------------------------------------------------- render graph
+const gEdges = el("g", {}, svg);
+const gNodes = el("g", {}, svg);
+
+function drawStatic() {
+  svg.setAttribute("width", W);
+  svg.setAttribute("height", H);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  activeLanes.forEach((lane, col) => {
+    const x = PAD_X + col * (CARD_W + GAP_X);
+    el("text", { x, y: 22, class: "lane-label" }, svg).textContent = lane.toUpperCase();
+    el("line", { x1: x, y1: 28, x2: x + CARD_W, y2: 28, class: "lane-rule" }, svg);
+  });
+
+  nodes.forEach(n => {
+    const p = pos.get(n.id);
+    if (!p) return;
+    const g = el("g", { class: "node", "data-id": n.id }, gNodes);
+    el("rect", { x: p.x, y: p.y, width: CARD_W, height: CARD_H, class: "card" }, g);
+
+    // Data nodes are marked by shape, never by colour: a doubled left edge.
+    if (n.lane === "data") {
+      el("path", {
+        class: "mark",
+        d: `M${p.x + 6} ${p.y} L${p.x + 6} ${p.y + CARD_H}`
+      }, g);
+    }
+
+    const tx = p.x + (n.lane === "data" ? 15 : 9);
+    el("text", { x: tx, y: p.y + 20, class: "label" }, g)
+      .textContent = truncate(n.label || n.id, 24);
+    el("text", { x: tx, y: p.y + 35, class: "sub" }, g)
+      .textContent = truncate(n.subtitle || n.kind || "", 30);
+
+    g.addEventListener("mouseenter", () => { hotNode = n.id; paint(); });
+    g.addEventListener("mouseleave", () => { hotNode = null; paint(); });
+  });
+}
+
+// Cubic bezier between card anchors; midpoint via de Casteljau at t=0.5.
+function curve(a, b) {
+  let x1, x2, c1x, c2x;
+  const y1 = a.y + CARD_H / 2, y2 = b.y + CARD_H / 2;
+
+  if (Math.abs(a.x - b.x) < 1) {
+    // Same lane (procedure -> table, table -> table). Bow through the left
+    // gutter, fanning out with vertical distance so sibling edges from one
+    // node stay separable and their badges never stack.
+    const bow = 22 + Math.min(34, Math.abs(y2 - y1) * 0.16);
+    x1 = a.x;
+    x2 = b.x;
+    c1x = x1 - bow;
+    c2x = x2 - bow;
+  } else {
+    const rightward = b.x >= a.x;
+    x1 = rightward ? a.x + CARD_W : a.x;
+    x2 = rightward ? b.x : b.x + CARD_W;
+    const dx = Math.max(34, Math.abs(x2 - x1) * 0.45) * (rightward ? 1 : -1);
+    c1x = x1 + dx;
+    c2x = x2 - dx;
+  }
+
+  const mid = {
+    x: (x1 + 3 * c1x + 3 * c2x + x2) / 8,
+    y: (y1 + 3 * y1 + 3 * y2 + y2) / 8
+  };
+  return { d: `M${x1} ${y1} C${c1x} ${y1} ${c2x} ${y2} ${x2} ${y2}`, mid };
+}
+
+function drawFlowEdges() {
+  gEdges.textContent = "";
+  if (!activeFlow) return;   // no selection -> no edges at all
+  activeFlow.steps.forEach(s => {
+    const a = pos.get(s.from), b = pos.get(s.to);
+    if (!a || !b) return;
+    const edge = stepEdge(s);
+    const write = edge && edge.access === "write";
+    const g = el("g", {
+      class: "edge" + (write ? " w" : ""),
+      "data-n": s.n
+    }, gEdges);
+    const { d, mid } = curve(a, b);
+    el("path", { d }, g);
+    el("circle", { cx: mid.x, cy: mid.y, r: 9, class: "badge" }, g);
+    el("text", { x: mid.x, y: mid.y + 3.2, class: "bnum" }, g).textContent = s.n;
+    g.addEventListener("mouseenter", () => { hotStep = s.n; paint(); });
+    g.addEventListener("mouseleave", () => { hotStep = null; paint(); });
+  });
+}
+
+// ---------------------------------------------------------------- paint
+function paint() {
+  const participants = new Set();
+  if (activeFlow) {
+    activeFlow.steps.forEach(s => { participants.add(s.from); participants.add(s.to); });
+  }
+
+  const hotPair = new Set();
+  if (hotStep != null && activeFlow) {
+    const s = activeFlow.steps.find(x => x.n === hotStep);
+    if (s) { hotPair.add(s.from); hotPair.add(s.to); }
+  }
+
+  gNodes.querySelectorAll(".node").forEach(g => {
+    const id = g.getAttribute("data-id");
+    g.classList.toggle("act", participants.has(id));
+    g.classList.toggle("hot", hotPair.has(id));
+  });
+
+  gEdges.querySelectorAll(".edge").forEach(g => {
+    const n = Number(g.getAttribute("data-n"));
+    const s = activeFlow && activeFlow.steps.find(x => x.n === n);
+    const touchesHotNode = hotNode && s && (s.from === hotNode || s.to === hotNode);
+    g.classList.toggle("hot", n === hotStep || !!touchesHotNode);
+  });
+
+  document.querySelectorAll(".step").forEach(row => {
+    const n = Number(row.getAttribute("data-n"));
+    const s = activeFlow && activeFlow.steps.find(x => x.n === n);
+    const touches = hotNode && s && (s.from === hotNode || s.to === hotNode);
+    row.classList.toggle("hot", n === hotStep || !!touches);
+  });
+}
+
+// ---------------------------------------------------------------- panels
+function renderFlows() {
+  const list = document.getElementById("flow-list");
+  list.textContent = "";
+  if (!flows.length) {
+    list.innerHTML = '<div class="empty">No flow survived validation.</div>';
+    return;
+  }
+  flows.forEach(f => {
+    const div = document.createElement("div");
+    div.className = "flow";
+    div.dataset.id = f.id;
+    const trig = f.trigger ? `<div class="trig">${f.trigger}</div>` : "";
+    div.innerHTML = `${trig}<div class="t">${esc(f.title)}</div>` +
+                    (f.subtitle ? `<div class="s">${esc(f.subtitle)}</div>` : "");
+    div.addEventListener("click", () => select(f.id === (activeFlow && activeFlow.id) ? null : f.id));
+    list.appendChild(div);
+  });
+}
+
+function renderSteps() {
+  const list = document.getElementById("step-list");
+  const meta = document.getElementById("step-meta");
+  list.textContent = "";
+  if (!activeFlow) {
+    meta.textContent = "";
+    list.innerHTML = '<div class="empty">Select a scenario.</div>';
+    return;
+  }
+  meta.textContent = activeFlow.steps.length + " steps";
+  activeFlow.steps.forEach(s => {
+    const edge = stepEdge(s);
+    const write = edge && edge.access === "write";
+    const from = byId.get(s.from), to = byId.get(s.to);
+    const row = document.createElement("div");
+    row.className = "step";
+    row.dataset.n = s.n;
+    row.innerHTML =
+      `<div class="n">${s.n}</div><div>` +
+      `<div class="path"><b>${esc(from ? from.label : s.from)}</b> → ` +
+      `<b>${esc(to ? to.label : s.to)}</b></div>` +
+      `<div class="call${write ? " w" : ""}">${esc(s.call)}</div>` +
+      `<div class="d">${esc(s.description)}</div>` +
+      (s.evidence ? `<div class="ev">${esc(s.evidence.file)}` +
+        (s.evidence.symbol ? ` · ${esc(s.evidence.symbol)}` : "") + `</div>` : "") +
+      `</div>`;
+    row.addEventListener("mouseenter", () => { hotStep = s.n; paint(); });
+    row.addEventListener("mouseleave", () => { hotStep = null; paint(); });
+    list.appendChild(row);
+  });
+}
+
+function renderGaps() {
+  const st = DATA.stats || {};
+  const da = st.data_access || {};
+  const un = DATA.unresolved || [];
+  const pairs = o => Object.keys(o || {}).sort()
+      .map(k => `${k} <b>${o[k]}</b>`).join("  ");
+
+  document.getElementById("gaps-title").innerHTML =
+    `Unresolved &amp; stats — <b>${un.length}</b> gap(s), ` +
+    `<span class="pct">${da.pct_resolved != null ? da.pct_resolved + "%" : "n/a"}</span> data access resolved`;
+
+  const rows = un.length
+    ? `<table class="gaps">${un.map(u =>
+        `<tr><td class="r">${esc(u.reason)}</td><td class="f">${esc(u.file)}</td>` +
+        `<td class="s">${esc(u.symbol || "")}${u.detail ? " — " + esc(u.detail) : ""}</td></tr>`
+      ).join("")}</table>`
+    : `<div class="empty">Nothing unresolved was declared.</div>`;
+
+  document.getElementById("gaps-body").innerHTML =
+    `<div class="statgrid">` +
+      `<div>nodes by lane: ${pairs(st.nodes_by_lane)}</div>` +
+      `<div>edges by access: ${pairs(st.edges_by_access)}</div>` +
+      `<div>data access: resolved <b>${da.resolved != null ? da.resolved : "?"}</b> · ` +
+        `dynamic <b>${da.dynamic != null ? da.dynamic : "?"}</b></div>` +
+    `</div>` + rows;
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function select(id) {
+  activeFlow = id ? flows.find(f => f.id === id) || null : null;
+  hotStep = null;
+  document.querySelectorAll(".flow").forEach(d =>
+    d.classList.toggle("on", activeFlow && d.dataset.id === activeFlow.id));
+  drawFlowEdges();
+  renderSteps();
+  paint();
+}
+
+document.getElementById("clear").addEventListener("click", () => select(null));
+document.getElementById("gaps-toggle").addEventListener("click", () => {
+  const box = document.getElementById("gaps");
+  box.classList.toggle("open");
+  box.querySelector(".caret").textContent = box.classList.contains("open") ? "▾" : "▸";
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+
+drawStatic();
+renderFlows();
+renderGaps();
+select(null);
+</script>
+</body>
+</html>

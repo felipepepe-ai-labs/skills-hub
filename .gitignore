@@ -8,3 +8,5 @@ node_modules/
 .codebase-memory/
 .codegraph/
 .atl/
+# Repos externos opcionales (skills privadas); sin barra final para cubrir enlaces.
+external

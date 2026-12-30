@@ -12,6 +12,9 @@ COMMON_LIB="$ROOT_DIR/scripts/lib/common.sh"
 source "$COMMON_LIB"
 
 skills_hub_info "Lint: validando sintaxis Bash..."
+for file in "$ROOT_DIR"/.githooks/*; do
+  bash -n "$file"
+done
 while IFS= read -r -d '' file; do
   bash -n "$file"
 done < <(find "$ROOT_DIR/scripts" "$ROOT_DIR/config" -type f \( -name '*.sh' \) -print0 | sort -z)
@@ -28,8 +31,12 @@ skills_hub_validate_json "$APPS_FILE"
 skills_hub_validate_json "$PROJECTS_FILE"
 node "$ROOT_DIR/scripts/lib/catalog.mjs" check
 
+skills_hub_info "Lint: ejecutando tests..."
+node --test "$ROOT_DIR"/tests/*.test.mjs
+
 if command -v shellcheck >/dev/null 2>&1; then
   skills_hub_info "Lint: ejecutando shellcheck..."
+  shellcheck "$ROOT_DIR"/.githooks/*
   while IFS= read -r -d '' file; do
     shellcheck "$file"
   done < <(find "$ROOT_DIR/scripts" "$ROOT_DIR/config" -type f \( -name '*.sh' \) -print0 | sort -z)

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Local version of the CI checks. Enable per clone: git config core.hooksPath .githooks
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+refs="$(cat)"
+
+global="$(git config --global --type=path core.hooksPath || true)"
+if [[ -n "$global" && -x "$global/pre-push" ]]; then
+  printf '%s\n' "$refs" | "$global/pre-push" "$@"
+fi
+
+pushes_branch=false
+while read -r _ local_sha remote_ref _; do
+  [[ "$remote_ref" == refs/heads/* && ! "$local_sha" =~ ^0+$ ]] || continue
+  branch="${remote_ref#refs/heads/}"
+  # Protected branches are the global hook's job.
+  [[ "$branch" == main || "$branch" == develop ]] || bash "$root/scripts/validate-branch.sh" "$branch"
+  pushes_branch=true
+done <<<"$refs"
+
+if $pushes_branch; then
+  # Git exports GIT_* to hooks; the tests create their own repositories.
+  # shellcheck disable=SC2046
+  unset $(git rev-parse --local-env-vars)
+  bash "$root/scripts/lint.sh"
+fi
