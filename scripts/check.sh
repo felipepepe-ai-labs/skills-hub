@@ -79,7 +79,7 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
 
     while IFS= read -r -d '' skill_dir; do
       skill_name="$(basename "$skill_dir")"
-      [[ "$skill_name" == _* || "$skill_name" == .* ]] && continue
+      [[ "$skill_name" != _shared && ( "$skill_name" == _* || "$skill_name" == .* ) ]] && continue
       effective_src["$skill_name"]="$skill_dir"
     done < <(find "$abs_source" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
   done
