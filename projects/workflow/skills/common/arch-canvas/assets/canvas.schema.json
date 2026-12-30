@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "arch-canvas/canvas.schema.json",
+  "title": "arch-canvas data file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meta", "cols", "nodes", "flows", "issues", "unresolved"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["project", "repo", "commit", "generated", "lang", "sources", "summary"],
+      "properties": {
+        "project": {"type": "string", "minLength": 1},
+        "repo": {"type": "string"},
+        "commit": {"type": "string"},
+        "generated": {"type": "string"},
+        "lang": {"enum": ["es", "en"]},
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["code", "cbm", "engram"]}
+        },
+        "pathAliases": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        },
+        "summary": {"type": "string"}
+      }
+    },
+    "cols": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["t"],
+        "properties": {"t": {"type": "string", "minLength": 1}}
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "col", "y", "kind", "t", "d", "evidence"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "col": {"type": "integer", "minimum": 0},
+          "y": {"type": "number"},
+          "kind": {"enum": ["ui", "api", "mod", "store", "ext"]},
+          "t": {"type": "string", "minLength": 1},
+          "s": {"type": "string"},
+          "d": {"type": "string"},
+          "h": {"type": "number", "exclusiveMinimum": 0},
+          "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}}
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "steps"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1},
+          "note": {"type": "string"},
+          "trigger": {
+            "enum": ["user", "job", "webhook", "other"],
+            "description": "Optional. What starts the flow. When no flow is job or webhook the validator prints a NOTE (never an error)."
+          },
+          "extra": {"type": "array", "items": {"type": "string"}},
+          "steps": {
+            "type": "array",
+            "description": "May be empty only when extra lists the nodes to highlight.",
+            "items": {
+              "type": "object",
+              "required": ["a", "b", "l", "t", "evidence"],
+              "properties": {
+                "a": {"type": "string"},
+                "b": {"type": "string"},
+                "l": {"type": "string"},
+                "t": {"type": "string"},
+                "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "t", "d", "nodes", "severity", "source"],
+        "properties": {
+          "id": {"type": ["integer", "string"]},
+          "t": {"type": "string", "minLength": 1},
+          "d": {"type": "string"},
+          "nodes": {"type": "array", "items": {"type": "string"}},
+          "severity": {"enum": ["high", "medium", "low"]},
+          "source": {"enum": ["code", "engram", "docs"]}
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["what", "reason"],
+        "properties": {
+          "what": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": ["file"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "line": {"type": "string", "pattern": "^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$"},
+        "symbol": {"type": "string"}
+      }
+    }
+  }
+}
