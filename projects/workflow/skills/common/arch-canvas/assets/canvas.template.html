@@ -73,11 +73,11 @@ var W = 220, H = 64;
 var COLS = DATA.cols.map(function (c, i) { return {x: 40 + i * 320, t: c.t}; });
 function evStr(e) { return e.file + (e.line ? ":" + e.line : "") + (e.symbol ? " (" + e.symbol + ")" : ""); }
 var NODES = DATA.nodes.map(function (n) {
-  return {id: n.id, x: COLS[n.col].x, y: n.y, w: W, h: n.h || H, kind: n.kind, t: n.t, s: n.s, d: n.d, f: (n.evidence || []).map(evStr)};
+  return {id: n.id, x: COLS[n.col].x, y: n.y, w: W, h: n.h || H, kind: n.kind, t: n.t, s: n.s || "", d: n.d, f: (n.evidence || []).map(evStr)};
 });
 var BYID = {}; NODES.forEach(function (n) { BYID[n.id] = n; });
 var FLOWS = DATA.flows.map(function (f) {
-  return {id: f.id, name: f.name, note: f.note, extra: f.extra || [], steps: f.steps.map(function (s) {
+  return {id: f.id, name: f.name, note: f.note || "", extra: f.extra || [], steps: f.steps.map(function (s) {
     return {a: s.a, b: s.b, l: s.l, t: s.t, f: (s.evidence || []).map(evStr)};
   })};
 });
@@ -131,7 +131,7 @@ NODES.forEach(function (n) {
   t.textContent = n.t.length > 27 ? n.t.slice(0, 26) + "…" : n.t;
   var s = el("text", {x: n.x + 12, y: n.y + 44, "class": "s"}, g);
   s.textContent = n.s.length > 32 ? n.s.slice(0, 31) + "…" : n.s;
-  var ti = el("title", {}, g); ti.textContent = n.t + " — " + n.s;
+  var ti = el("title", {}, g); ti.textContent = n.s ? n.t + " — " + n.s : n.t;
   nodeEls[n.id] = g;
 });
 
@@ -223,7 +223,7 @@ function renderSide(f) {
   var h = "";
   if (state.sel) {
     var n = BYID[state.sel];
-    h += '<h2>' + esc(n.t) + '</h2><span class="tag">' + esc(n.s) + '</span><p>' + esc(n.d) + '</p>';
+    h += '<h2>' + esc(n.t) + '</h2>' + (n.s ? '<span class="tag">' + esc(n.s) + '</span>' : '') + '<p>' + esc(n.d) + '</p>';
     h += '<h3>' + L.code + '</h3>' + evHtml(n.f);
     var is = issuesFor(n.id);
     if (is.length) h += '<h3>' + L.issues + ' (' + is.length + ')</h3>' + issHtml(is);
