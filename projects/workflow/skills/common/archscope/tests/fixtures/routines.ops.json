@@ -1,0 +1,12 @@
+{
+  "dialect": "postgres",
+  "schema": "public",
+  "routines": [
+    {
+      "id": "public.pkg_pedidos",
+      "name": "pkg_pedidos",
+      "kind": "package",
+      "source": "INSERT INTO orders (id) VALUES (1); DELETE FROM Orders WHERE antiguo; UPDATE clientes SET x = 1; TRUNCATE TABLE staging; SELECT * FROM catalogo;"
+    }
+  ]
+}
