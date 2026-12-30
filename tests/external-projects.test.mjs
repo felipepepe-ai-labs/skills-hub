@@ -1,94 +1,22 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { loadCatalog, resolveSkillSources, validateCatalog } from "../scripts/lib/catalog.mjs";
-
-const REPO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const EXTERNAL_ROOT = "external/skills-casa/projects/casa";
-const tempDirs = [];
-
-function tempDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skills-hub-test-"));
-  tempDirs.push(dir);
-  return dir;
-}
-
-function write(file, content) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, content);
-}
-
-function addSkill(dir, name) {
-  write(path.join(dir, name, "SKILL.md"), `---\nname: ${name}\n---\n`);
-}
-
-function project(id, root, extra = {}) {
-  return { id, root, skillSources: { common: `${root}/skills/common` }, ...extra };
-}
-
-// Minimal hub: real scripts, throwaway catalog with one app and one external project.
-function makeHub({ withExternal, externalFlag = true }) {
-  const root = tempDir();
-  fs.cpSync(path.join(REPO_DIR, "scripts"), path.join(root, "scripts"), { recursive: true });
-
-  const app = {
-    id: "agents",
-    installPath: { linux: "~/.agents/skills" },
-    detectPaths: { linux: ["~/.agents"] },
-    projects: ["casa", "workflow"],
-    skillVariants: ["common"],
-    configFiles: [
-      { source: "behavior/agents.md", target: { linux: "~/.agents/AGENTS.md" }, strategy: "copy" },
-    ],
-  };
-  write(path.join(root, "config/apps.json"), JSON.stringify({ apps: [app] }));
-  write(
-    path.join(root, "config/projects.json"),
-    JSON.stringify({
-      projects: [
-        project("casa", EXTERNAL_ROOT, externalFlag ? { external: true } : {}),
-        project("workflow", "projects/workflow"),
-      ],
-    }),
-  );
-  write(path.join(root, "config/sync-map.sh"), "SYNC_PAIRS=()\n");
-
-  write(path.join(root, "behavior/agents.md"), "hub version\n");
-  addSkill(path.join(root, "projects/workflow/skills/common"), "portable");
-  if (withExternal) addSkill(path.join(root, EXTERNAL_ROOT, "skills/common"), "intranet");
-  return root;
-}
+import {
+  EXTERNAL_ROOT, MANIFEST, REPO_DIR, addSkill, cleanupTempDirs, makeHome, makeHub, runSync, tempDir, write,
+} from "./helpers/hub.mjs";
 
 function sourcesFor(root) {
   const { apps, projectsById } = loadCatalog(root);
   return resolveSkillSources(apps[0], projectsById, root);
 }
 
-const MANIFEST = ".skills-hub-manifest";
-
 function manifest(home) {
   const file = path.join(home, ".agents/skills", MANIFEST);
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").filter(Boolean) : null;
-}
-
-function runSync(root, home, ...args) {
-  execFileSync("bash", [path.join(root, "scripts/sync.sh"), ...args], {
-    env: { ...process.env, HOME: home },
-    stdio: "pipe",
-  });
-}
-
-function makeHome(installed) {
-  const home = tempDir();
-  // El directorio debe existir para que sync detecte la app.
-  fs.mkdirSync(path.join(home, ".agents/skills"), { recursive: true });
-  for (const name of installed) addSkill(path.join(home, ".agents/skills"), name);
-  return home;
 }
 
 function installedSkills(home) {
@@ -98,9 +26,7 @@ function installedSkills(home) {
     .sort();
 }
 
-afterEach(() => {
-  while (tempDirs.length) fs.rmSync(tempDirs.pop(), { recursive: true, force: true });
-});
+afterEach(cleanupTempDirs);
 
 describe("catalog with external projects", () => {
   it("resolves the external source when the repo is present", () => {

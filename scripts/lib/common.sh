@@ -92,3 +92,72 @@ skills_hub_assert_local() {
     esac
   done < <(findmnt -nro FSTYPE --target "$probe" 2>/dev/null || true)
 }
+
+# Lista local (por máquina) de skills que no se quieren subir a ningún repo.
+skills_hub_ignore_file() {
+  echo "$HOME/.config/skills-hub/ignored-skills"
+}
+
+# Autor declarado en el frontmatter de un SKILL.md, o "desconocido".
+skills_hub_skill_author() {
+  local file="${1:?missing SKILL.md path}" author
+  author="$(awk '/^---[[:space:]]*$/{c++; next} c==1' "$file" \
+    | sed -nE 's/^[[:space:]]*author:[[:space:]]*"?([^"]*)"?[[:space:]]*$/\1/p' | head -n 1)"
+  echo "${author:-desconocido}"
+}
+
+# Directorios de skills de las apps detectadas en esta máquina.
+skills_hub_skill_dirs() {
+  local root="${1:?missing root dir}" install_path detect_csv sources_csv dp
+  local -a detect_list
+  while IFS=$'\t' read -r _ install_path detect_csv sources_csv; do
+    [[ -n "$sources_csv" ]] || continue
+    IFS=',' read -r -a detect_list <<< "$detect_csv"
+    for dp in "${detect_list[@]}"; do
+      [[ -n "$dp" && -e "$(eval echo "$dp")" ]] || continue
+      eval echo "$install_path"
+      break
+    done
+  done < <(node "$root/scripts/lib/catalog.mjs" app-sources)
+}
+
+# Imprime "nombre<TAB>ruta" de las skills que no son del catálogo, no las
+# instaló sync y no están ignoradas. Argumentos: raíz del repo y directorios
+# de skills. Los enlaces simbólicos los gestiona otra herramienta y se omiten.
+skills_hub_new_skills() {
+  local root="${1:?missing root dir}" source_dir dir skill_dir name file
+  shift
+  local -A known=([synced]=1)
+
+  while IFS= read -r source_dir; do
+    for skill_dir in "$root/$source_dir"/*/; do
+      [[ -d "$skill_dir" ]] && known["$(basename "$skill_dir")"]=1
+    done
+  done < <(node "$root/scripts/lib/catalog.mjs" all-skill-sources)
+
+  for dir in "$@"; do
+    file="$dir/.skills-hub-manifest"
+    [[ -f "$file" ]] || continue
+    while IFS= read -r name; do
+      [[ -n "$name" ]] && known["$name"]=1
+    done < "$file"
+  done
+
+  file="$(skills_hub_ignore_file)"
+  if [[ -f "$file" ]]; then
+    while IFS= read -r name; do
+      [[ -n "$name" ]] && known["$name"]=1
+    done < "$file"
+  fi
+
+  for dir in "$@"; do
+    for skill_dir in "$dir"/*/; do
+      skill_dir="${skill_dir%/}"
+      name="$(basename "$skill_dir")"
+      [[ "$name" == _* || -L "$skill_dir" || ! -f "$skill_dir/SKILL.md" ]] && continue
+      [[ -n "${known[$name]:-}" ]] && continue
+      known["$name"]=1
+      printf '%s\t%s\n' "$name" "$skill_dir"
+    done
+  done
+}

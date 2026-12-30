@@ -7,6 +7,12 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- `sync` avisa al terminar de las skills instaladas que no están en ningún repo.
+- `skills-hub publish` sube una de ellas al hub o a `skills-casa` mediante un PR, también desde otra máquina (`--from`).
+- `skills-hub ignore` silencia las que no se quieren subir.
+
 ## [5.2.1] - 2026-12-30
 
 ### Corregido

@@ -87,6 +87,19 @@ Sin él, `sync` instala el resto y **no poda** ninguna skill de las apps que lo 
 
 `sync` solo borra lo que él mismo instaló: lo apunta en `.skills-hub-manifest` dentro de cada carpeta de skills. Las skills que instales o crees por tu cuenta no se tocan.
 
+### Subir skills nuevas
+
+Al terminar, `sync` lista las skills instaladas que no están en ningún repo. No sube nada: eliges qué hacer con cada una.
+
+```bash
+pnpm skills-hub publish mi-skill --to=casa          # repo privado skills-casa
+pnpm skills-hub publish mi-skill --to=hub --dry-run # repo público: comprueba sin publicar
+pnpm skills-hub publish mi-skill --to=hub --from=usuario@otra-maquina
+pnpm skills-hub ignore skill-de-terceros            # no volver a avisar (--all: todas)
+```
+
+`publish` crea la rama `feature/add-skill-<nombre>` y un PR a `develop`, sin mezclarlo. Con `--to=hub` se detiene ante dominios `.casa`, IP privadas, rutas `/home/…` o correos (`--allow-private` para seguir tras revisarlos). Necesita `gh` autenticado y permiso de escritura. La lista de ignoradas es local: `~/.config/skills-hub/ignored-skills`.
+
 ## CLI de instalación
 
 La CLI oficial del repo es `skills-hub`.
