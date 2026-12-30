@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [5.1.0] - 2026-12-30
+
 ### Añadido
 
 - Hooks locales en `.githooks/` (se activan con `git config core.hooksPath .githooks`): el `pre-push` ejecuta la validación de rama y el lint. Las reglas de rama viven en `scripts/validate-branch.sh`, que también usa la CI.
@@ -244,7 +246,8 @@ changelog en su momento; ver
 
 - `README.md` ahora incluye flujo profesional recomendado y seccion de calidad automatizada.
 
-[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.0.0...HEAD
+[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v4.0.0...v5.0.0
 [4.0.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/FelipePepe/skills-hub/compare/v2.8.0...v3.0.0
