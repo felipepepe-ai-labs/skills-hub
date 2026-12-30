@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [5.1.1] - 2026-12-30
+
 ### Corregido
 
 - `sync.sh` instala la carpeta `_shared` que usan las skills (antes la omitía y quedaba desactualizada), y `check.sh` avisa si difiere.
@@ -14,6 +16,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Eliminado
 
 - El workflow `Quality` (lint) de GitHub Actions y su check obligatorio; el lint se ejecuta en local con el hook `pre-push`.
+
+## [5.1.0] - 2026-12-30
 
 ### Añadido
 
@@ -252,7 +256,9 @@ changelog en su momento; ver
 
 - `README.md` ahora incluye flujo profesional recomendado y seccion de calidad automatizada.
 
-[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.0.0...HEAD
+[Sin publicar]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.1...HEAD
+[5.1.1]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.1.0...v5.1.1
+[5.1.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v4.0.0...v5.0.0
 [4.0.0]: https://github.com/felipepepe-ai-labs/skills-hub/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/FelipePepe/skills-hub/compare/v2.8.0...v3.0.0
