@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- `arch-canvas`: la página ya no queda en blanco si un nodo no tiene `s`, ni muestra `undefined` si un flujo no tiene `note`.
+
 ## [5.2.0] - 2026-12-30
 
 ### Añadido
