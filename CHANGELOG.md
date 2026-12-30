@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Eliminado
+
+- El workflow `Quality` (lint) de GitHub Actions y su check obligatorio; el lint se ejecuta en local con el hook `pre-push`.
+
 ## [5.1.0] - 2026-12-30
 
 ### Añadido

@@ -20,7 +20,6 @@ gh auth login
 
 Checks obligatorios:
 
-- `Quality / lint`
 - `PR Branch Policy / validate`
 
 ## Aplicar politica
@@ -47,6 +46,7 @@ gh api repos/<owner/repo>/branches/develop/protection --jq '.required_status_che
 
 ## Notas
 
-- Si cambias el nombre del job o workflow de calidad, actualiza `contexts` en las politicas versionadas.
+- El lint no se ejecuta en GitHub: lo ejecuta el hook local `pre-push` (`.githooks/`).
+- Si cambias el nombre de un job obligatorio, actualiza `contexts` en las politicas versionadas.
 - Antes de enforcement estricto, reemplaza placeholder en `.github/CODEOWNERS`.
 - `required_linear_history` esta desactivado a propósito para soportar GitFlow con merges de release/hotfix trazables.
