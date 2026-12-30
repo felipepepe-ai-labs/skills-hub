@@ -15,6 +15,7 @@
   "scripts": {
     "skills-hub": "node ./bin/skills-hub.js",
     "lint": "./scripts/lint.sh",
+    "test": "node --test tests/*.test.mjs",
     "doctor": "./scripts/doctor.sh",
     "doctor:skills": "./scripts/doctor-skills.sh",
     "registry:skills": "node ./bin/skills-hub.js registry list",

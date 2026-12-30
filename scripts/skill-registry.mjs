@@ -55,7 +55,7 @@ function unique(values) {
 }
 
 function sourceScope(source) {
-  return source.replace(/^projects\//, "").replace(/\/skills\//, "/");
+  return source.replace(/^(external\/[^/]+\/)?projects\//, "").replace(/\/skills\//, "/");
 }
 
 function parseScalar(raw) {
@@ -167,7 +167,7 @@ function loadRegistry(rootDir) {
   // Ordered skill sources per app; install copies in this order, last wins.
   const appSkillSources = new Map();
   for (const app of apps) {
-    const skillSources = resolveSkillSources(app, projectsById);
+    const skillSources = resolveSkillSources(app, projectsById, rootDir);
     if (skillSources.length > 0) {
       appSkillSources.set(app.id, skillSources);
     }

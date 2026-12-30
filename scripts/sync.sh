@@ -58,6 +58,20 @@ skills_hub_source_sync_map "$MAP_FILE"
 # Invariante: el clon debe estar en disco local.
 skills_hub_assert_local "$ROOT_DIR" "clon del repo"
 
+# Los repos externos (external/) cumplen el mismo invariante que el clon.
+while IFS= read -r external_root; do
+  [[ -n "$external_root" ]] || continue
+  skills_hub_assert_local "$ROOT_DIR/$external_root" "repo externo"
+done < <(node "$ROOT_DIR/scripts/lib/catalog.mjs" external-roots)
+
+# Apps con alguna fuente declarada que no esta en disco: no se poda en ellas,
+# porque sus skills instaladas pareceran huerfanas sin serlo.
+declare -A missing_sources=()
+while IFS=$'\t' read -r app_id source_dir; do
+  [[ -n "$app_id" ]] || continue
+  missing_sources["$app_id"]+="${missing_sources[$app_id]:+, }$source_dir"
+done < <(node "$ROOT_DIR/scripts/lib/catalog.mjs" missing-sources)
+
 rsync_base=( -a --delete )
 rsync_file=( -a )
 $DRY_RUN && rsync_base+=( --dry-run --itemize-changes )
@@ -116,7 +130,9 @@ while IFS=$'\t' read -r app_id install_path detect_csv sources_csv; do
 
   # Poda de huerfanas: skills del destino que ya no existen en ninguna fuente.
   # Se preservan directorios privados/compartidos (_*, .*), igual que en la copia.
-  if [[ -d "$install_path" ]]; then
+  if [[ -n "${missing_sources[$app_id]:-}" ]]; then
+    skills_hub_warn "$app_id: no se poda, faltan fuentes: ${missing_sources[$app_id]}"
+  elif [[ -d "$install_path" ]]; then
     while IFS= read -r -d '' installed_dir; do
       installed_name="$(basename "$installed_dir")"
       [[ "$installed_name" == _* || "$installed_name" == .* ]] && continue

@@ -268,7 +268,7 @@ echo "📍 Phase 7: Project Structure Validation"
 echo "========================================"
 
 # Check required directories
-for dir in projects/casa projects/workflow config scripts; do
+for dir in projects/workflow config scripts; do
     if [[ -d "${PROJECT_ROOT}/$dir" ]]; then
         log_success "$dir/ exists"
     else

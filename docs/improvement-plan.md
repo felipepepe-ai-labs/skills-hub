@@ -10,7 +10,7 @@ completo como Gentle AI.
 
 ## Principios de diseño
 
-- Mantener `projects/casa/` y `projects/workflow/` como fuentes de verdad de authoring.
+- Mantener `skills-casa` (repo privado) y `projects/workflow/` como fuentes de verdad de authoring.
 - Mantener destinos locales como copias, nunca como fuente editable.
 - No introducir symlinks ni dependencias de NAS.
 - Preferir manifiestos declarativos sobre lógica dispersa en scripts.

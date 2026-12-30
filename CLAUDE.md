@@ -9,6 +9,7 @@ Single source of truth (a GitHub repo) for managing AI assistant skills and dist
 ## Architecture
 
 - `projects/workflow/` - portable development, agent, SDD, analysis, and documentation skills
+- `external/skills-casa/projects/casa/` - optional private `.casa` skills (separate repo `skills-casa`, git-ignored); when absent, `sync.sh` skips pruning for the apps that declare it
 - Each project keeps `skills/common`, `skills/copilot-only`, and `skills/claude-only`
 - `agents/common` - cross-platform sub-agent definitions (installed to `~/.claude/agents/`)
 - `agents/claude-only` - Claude-specific sub-agent definitions
